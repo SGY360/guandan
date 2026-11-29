@@ -1,0 +1,15 @@
+# 工具/系统产生的本地文件，不纳入版本管理
+.workbuddy/
+.workbuddyX/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 临时文件
+*.log
+*.tmp
+node_modules/

@@ -1,0 +1,3580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>掼蛋 · Guandan</title>
+<style>
+/* ============================================================
+   基础排版
+   ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  background: #061a11;
+  color: #e8f5ec;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app { display: flex; flex-direction: column; height: 100vh; }
+#app.hidden { display: none; }
+.hidden { display: none !important; }
+
+/* ============================================================
+   开始页 / 联机大厅
+   ============================================================ */
+#startScreen, #lobbyScreen {
+  position: fixed; inset: 0; z-index: 600;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 3px, transparent 3px 6px),
+    radial-gradient(ellipse at 50% 32%, #17603f 0%, #0a3322 52%, #04150e 100%);
+  overflow: auto; padding: 24px;
+}
+#startScreen.hidden, #lobbyScreen.hidden { display: none; }
+
+.start-wrap {
+  width: 720px; max-width: 100%;
+  animation: panelIn .35s cubic-bezier(.2,.9,.3,1.05) both;
+}
+.start-title {
+  text-align: center; font-size: 44px; font-weight: 800;
+  letter-spacing: 14px; color: #ffe9a3;
+  text-shadow: 0 4px 24px rgba(255,215,90,.25);
+  margin-bottom: 8px; padding-left: 14px;
+}
+.start-sub {
+  text-align: center; font-size: 13px; color: #8fbb9f;
+  letter-spacing: 3px; margin-bottom: 34px;
+}
+
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.mode-card {
+  position: relative; cursor: pointer;
+  background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03));
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 16px; padding: 26px 22px 22px;
+  transition: all .18s ease;
+}
+.mode-card:hover {
+  border-color: rgba(255,216,77,.55);
+  background: linear-gradient(180deg, rgba(255,216,77,.12), rgba(255,255,255,.04));
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgba(0,0,0,.45);
+}
+.mode-card .mi {
+  font-size: 26px; line-height: 1; margin-bottom: 12px; display: block;
+  color: #ffd84d; opacity: .9;
+}
+.mode-card h3 { font-size: 19px; letter-spacing: 3px; margin-bottom: 7px; color: #fff; }
+.mode-card p { font-size: 12.5px; color: #93bfa4; line-height: 1.6; }
+
+.diff-row { display: flex; gap: 6px; margin-top: 16px; }
+.diff-row button {
+  flex: 1; padding: 7px 0; font-size: 12px; font-weight: 700;
+  border-radius: 8px; letter-spacing: 1px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13);
+  color: #b7d5c3;
+}
+.diff-row button:hover { background: rgba(255,255,255,.15); }
+.diff-row button.on {
+  background: linear-gradient(180deg, #2fa864, #1d7c46);
+  border-color: #3fc47a; color: #fff;
+  box-shadow: 0 3px 10px rgba(47,168,100,.35);
+}
+
+.start-foot {
+  text-align: center; font-size: 11.5px; color: #5f8a70;
+  margin-top: 28px; letter-spacing: 1px;
+}
+
+/* ---------- 大厅 ---------- */
+.lobby-card {
+  width: 460px; max-width: 100%;
+  background: linear-gradient(180deg, #10402a, #08281a);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px; padding: 26px 28px 22px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+  animation: panelIn .28s cubic-bezier(.2,.9,.3,1.05) both;
+}
+.lobby-card h2 {
+  text-align: center; font-size: 20px; letter-spacing: 5px;
+  color: #ffe9a3; margin-bottom: 20px;
+}
+.lobby-actions-row { display: flex; flex-direction: column; gap: 12px; }
+.join-row { display: flex; gap: 10px; }
+.join-row input {
+  flex: 1; min-width: 0;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 10px; padding: 11px 14px;
+  color: #e8f5ec; font-size: 15px; letter-spacing: 4px;
+  font-family: inherit; text-transform: uppercase;
+  outline: none;
+}
+.join-row input:focus { border-color: #3fc47a; box-shadow: 0 0 0 3px rgba(63,196,122,.15); }
+.join-row input::placeholder { color: #5f8a70; letter-spacing: 1px; font-size: 13px; }
+
+.room-code {
+  text-align: center; margin-bottom: 18px;
+  font-size: 13px; color: #8fbb9f; letter-spacing: 2px;
+}
+.room-code b {
+  display: inline-block; margin-left: 8px;
+  font-size: 26px; letter-spacing: 8px; color: #ffd84d;
+  font-family: Menlo, Consolas, monospace; padding-left: 8px;
+}
+.lobby-hint {
+  text-align: center; font-size: 12px; color: #7ea98d;
+  margin-top: 14px; min-height: 18px; line-height: 1.6;
+}
+
+.seat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.lseat {
+  display: grid; grid-template-columns: 78px 1fr 48px;
+  align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 10px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.08);
+  font-size: 13px;
+}
+.lseat.ai { opacity: .55; }
+.lseat.me { background: rgba(90,180,255,.12); border-color: rgba(120,200,255,.32); }
+.lseat .lseat-pos { color: #8fbb9f; font-size: 12px; white-space: nowrap; }
+.lseat .lseat-name { font-weight: 700; color: #e9f6ee; }
+.lseat .lseat-team { text-align: right; font-size: 11px; color: #8fbb9f; }
+
+.lobby-foot { display: flex; gap: 10px; margin-top: 18px; }
+.lobby-foot button { flex: 1; }
+
+/* ============================================================
+   顶栏：双方级数
+   ============================================================ */
+#topbar {
+  position: relative;
+  height: 46px; flex: 0 0 46px;
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  background: linear-gradient(180deg, #0e3b25, #092418);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  z-index: 30;
+}
+.badge {
+  font-size: 13px; padding: 5px 15px; border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.11);
+  letter-spacing: .5px; white-space: nowrap;
+  transition: all .25s;
+}
+.badge.cur {
+  background: linear-gradient(135deg, #c9a227, #efd565);
+  color: #2a1f00; font-weight: 800; border-color: #f0dc86;
+  box-shadow: 0 0 14px rgba(230,200,90,.35);
+}
+.badge.myteam { border-color: rgba(120,220,150,.45); }
+
+/* ---------- 顶栏：我的段位 / 排行榜入口 ---------- */
+.my-rank {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 12px 5px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  font-size: 12.5px; white-space: nowrap;
+}
+.my-rank .tier-dot {
+  width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg);
+  background: #c2ced8; box-shadow: 0 0 8px currentColor;
+}
+.my-rank .tier-name { font-weight: 800; letter-spacing: .5px; }
+.my-rank .tier-pts { color: #9fd4b4; font-variant-numeric: tabular-nums; font-size: 12px; }
+
+.rank-btn {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  padding: 7px 15px; font-size: 12.5px; font-weight: 700; letter-spacing: 1px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.09);
+  border: 1px solid rgba(255,255,255,.16);
+  color: #dcefe4;
+}
+.rank-btn:hover { background: rgba(255,255,255,.17); }
+
+/* ============================================================
+   牌桌
+   ============================================================ */
+#table {
+  position: relative; flex: 1; margin: 10px 14px;
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 3px, transparent 3px 6px),
+    radial-gradient(ellipse at 50% 42%, #1f7449 0%, #125530 46%, #0a3420 100%);
+  box-shadow: inset 0 0 90px rgba(0,0,0,.6), 0 8px 30px rgba(0,0,0,.55);
+  border: 2px solid #0e4629;
+  overflow: hidden;
+}
+
+/* ---------- 座位通用 ---------- */
+.seat { position: absolute; z-index: 10; }
+.seat.active .meta .name { color: #ffe680; }
+.seat.active .back-stack i { box-shadow: 0 0 0 2px #ffd84d, 0 3px 8px rgba(0,0,0,.5); }
+
+.meta {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 12px; line-height: 1.35;
+}
+.meta .name { font-weight: 700; font-size: 13px; color: #cfe9d8; letter-spacing: 1px; }
+.meta .cnt  { color: #9fd4b4; font-variant-numeric: tabular-nums; }
+.meta .lv   { color: #e8c96a; font-size: 11px; }
+.meta .team { font-size: 10px; padding: 1px 7px; border-radius: 999px; }
+.meta .team.t0 { background: rgba(90,180,255,.18); color: #8fcaff; border: 1px solid rgba(90,180,255,.35); }
+.meta .team.t1 { background: rgba(255,120,120,.15); color: #ff9a9a; border: 1px solid rgba(255,120,120,.32); }
+
+/* 牌背堆 */
+.back-stack { position: relative; width: 46px; height: 64px; }
+.back-stack i {
+  position: absolute; width: 40px; height: 58px; border-radius: 5px;
+  background:
+    repeating-linear-gradient(45deg, #21518c 0 4px, #1a4275 4px 8px);
+  border: 1px solid #0d2a4d;
+  box-shadow: 0 2px 6px rgba(0,0,0,.45);
+  transition: box-shadow .25s;
+}
+.back-stack i:nth-child(1) { left: 0;  top: 4px; }
+.back-stack i:nth-child(2) { left: 3px; top: 2px; }
+.back-stack i:nth-child(3) { left: 6px; top: 0; }
+
+/* ---------- 上家（对家，队友） ---------- */
+.seat2 { top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.seat2 .back-stack { transform: scale(.92); }
+
+/* ---------- 左右两家 ---------- */
+.seat1, .seat3 { top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }
+.seat1 { right: 14px; flex-direction: row-reverse; }
+.seat3 { left: 14px; }
+
+/* ---------- 底部（玩家） ---------- */
+.seat0 { left: 0; right: 0; bottom: 0; height: 134px; }
+.hand {
+  position: absolute; left: 0; right: 0; bottom: 4px; height: 124px;
+  will-change: transform;
+}
+
+/* ---------- 回合倒计时（环形） ---------- */
+#turnTimer {
+  position: absolute; left: 50%; bottom: 144px;
+  width: 56px; height: 56px; margin-left: -28px;
+  z-index: 40; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: opacity .25s ease;
+  filter: drop-shadow(0 3px 9px rgba(0,0,0,.6));
+}
+#turnTimer.hidden { opacity: 0; }
+/* 深色底盘，让数字与绿环在任何桌面上都有足够对比 */
+#turnTimer::before {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%;
+  background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
+}
+#turnTimer svg { position: absolute; left: 0; top: 0; width: 56px; height: 56px; transform: rotate(-90deg); }
+#turnTimer circle { fill: none; stroke-width: 5; }
+#turnTimer .tk-bg { stroke: rgba(255,255,255,.15); }
+#turnTimer .tk-fg {
+  stroke: #4fd08a; stroke-linecap: round;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset .12s linear, stroke .3s ease;
+}
+#turnTimer .tk-num {
+  position: relative; font-size: 20px; font-weight: 800; color: #dcfaea;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  text-shadow: 0 1px 3px rgba(0,0,0,.55);
+}
+#turnTimer.warn .tk-fg { stroke: #ff4d4d; }
+#turnTimer.warn .tk-num { color: #ff9a9a; animation: tkPulse .7s ease-in-out infinite; }
+@keyframes tkPulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ============================================================
+   中央出牌区
+   ============================================================ */
+#centerArea {
+  position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  z-index: 8; pointer-events: none; min-width: 340px;
+}
+#playCards { display: flex; justify-content: center; min-height: 76px; align-items: center; }
+#playCards.fly { animation: flyIn .30s cubic-bezier(.18,.85,.28,1) both; }
+@keyframes flyIn {
+  0%   { transform: translate(var(--fx, 0px), var(--fy, 120px)) scale(.55); opacity: 0; }
+  60%  { opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+#playTypeLabel {
+  font-size: 13px; color: #b9e3c9; letter-spacing: 1px;
+  background: rgba(0,0,0,.32); padding: 4px 14px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.08); white-space: nowrap;
+  min-height: 24px; display: flex; align-items: center;
+}
+#playTypeLabel:empty { visibility: hidden; }
+
+/* ============================================================
+   扑克牌
+   ============================================================ */
+.card {
+  position: relative;
+  width: 58px; height: 84px;
+  background: linear-gradient(165deg, #ffffff, #eef1f4);
+  border-radius: 5px;
+  border: 1px solid #c3cad1;
+  box-shadow: 0 2px 5px rgba(0,0,0,.42);
+  padding: 5px 0 0 6px;
+  color: #16181c;
+  transition: transform .13s ease, box-shadow .13s ease, border-color .13s ease;
+  cursor: pointer;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+/* 角标式牌面：点数在上、花色在下，靠左对齐 —— 叠牌时仍可辨认 */
+.card .rank {
+  display: block; font-size: 17px; font-weight: 800; line-height: 1;
+  font-family: Georgia, "Times New Roman", serif; letter-spacing: -0.5px;
+}
+.card .suit { display: block; font-size: 13px; line-height: 1.05; margin-top: 2px; }
+.card.red   { color: #cc1f2c; }
+.card.black { color: #1b1e23; }
+.card.joker { background: linear-gradient(165deg, #fffdf3, #f5edd6); }
+.card.joker .rank { font-size: 15px; letter-spacing: 0; }
+.card.joker .suit { font-size: 13px; }
+/* 居中大花色水印（叠牌时露出一部分，增加扑克质感） */
+.card::before {
+  content: attr(data-suit);
+  position: absolute; left: 20px; top: 22px;
+  font-size: 34px; line-height: 1; opacity: .15; pointer-events: none;
+}
+.card.joker::before { display: none; }
+
+/* 级牌标记 */
+.card.levelcard { border-color: #d9a916; box-shadow: 0 2px 5px rgba(0,0,0,.42), inset 0 0 0 2px rgba(217,169,22,.5); }
+.card.wildcard::after {
+  content: "配"; position: absolute; bottom: 3px; left: 4px;
+  font-size: 9px; font-weight: 800; color: #7a4d00; line-height: 12px;
+  background: rgba(255,205,80,.7); border-radius: 3px; padding: 0 2px;
+}
+
+/* 手牌内定位 */
+.hand .card { position: absolute; bottom: 0; }
+/* 相邻牌之间加一道投影，形成叠牌层次 */
+.hand .card + .card { box-shadow: -3px 0 5px rgba(0,0,0,.22), 0 2px 5px rgba(0,0,0,.42); }
+.hand .card:hover { transform: translateY(-8px); z-index: 600 !important; box-shadow: 0 10px 18px rgba(0,0,0,.5); }
+.hand .card.selected {
+  transform: translateY(-22px);
+  border-color: #ffd84d;
+  box-shadow: 0 0 0 2px #ffd84d, 0 12px 20px rgba(0,0,0,.55);
+}
+.hand .card.selected:hover { transform: translateY(-28px); }
+
+/* 中央迷你牌 */
+.card.mini { width: 52px; height: 74px; padding: 4px 0 0 5px; }
+.card.mini .rank { font-size: 15px; }
+.card.mini .suit { font-size: 12px; }
+.card.mini.joker .rank { font-size: 13px; }
+.card.mini::before { left: 16px; top: 16px; font-size: 26px; }
+#playCards .card { margin-left: -18px; }
+#playCards .card:first-child { margin-left: 0; }
+
+/* ============================================================
+   气泡（不要 / 提示）
+   ============================================================ */
+.bubble {
+  position: absolute; padding: 4px 13px; border-radius: 14px;
+  background: #ffffff; color: #0a3520; font-size: 13px; font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0,0,0,.45); white-space: nowrap; z-index: 60;
+  animation: popIn .18s ease-out;
+}
+@keyframes popIn { from { opacity: 0; } to { opacity: 1; } }
+.seat2 .bubble { top: 108%; left: 50%; margin-left: -26px; }
+.seat1 .bubble { left: -62px; top: 50%; margin-top: -13px; }
+.seat3 .bubble { right: -62px; top: 50%; margin-top: -13px; }
+.seat0 .bubble { top: -52px; left: 50%; margin-left: -26px; }
+
+/* ============================================================
+   底部操作栏
+   ============================================================ */
+#controls {
+  flex: 0 0 62px; height: 62px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 0 20px;
+  background: linear-gradient(180deg, #092418, #061a11);
+  border-top: 1px solid rgba(255,255,255,.07);
+  z-index: 30;
+}
+#controls .spacer { flex: 1; }
+button {
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  padding: 9px 26px; border-radius: 10px; border: 1px solid transparent;
+  cursor: pointer; transition: all .14s; letter-spacing: 1px;
+  background: rgba(255,255,255,.09); color: #dfeee5;
+  border-color: rgba(255,255,255,.13);
+}
+button:hover:not(.disabled) { background: rgba(255,255,255,.17); transform: translateY(-1px); }
+button:active:not(.disabled) { transform: translateY(0); }
+button.primary {
+  background: linear-gradient(180deg, #2fa864, #1d7c46);
+  border-color: #3fc47a; color: #fff;
+  box-shadow: 0 3px 12px rgba(47,168,100,.35);
+}
+button.primary:hover:not(.disabled) { background: linear-gradient(180deg, #38bd72, #218b4f); }
+button.ghost { padding: 9px 16px; font-size: 13px; font-weight: 600; opacity: .85; }
+button.disabled { opacity: .34; cursor: not-allowed; filter: grayscale(.6); }
+
+/* ============================================================
+   Toast / 抖动
+   ============================================================ */
+#toast {
+  position: fixed; left: 50%; top: 16%;
+  transform: translate(-50%, -14px);
+  background: linear-gradient(180deg, #cf2f3a, #a81f29);
+  color: #fff; padding: 11px 22px; border-radius: 10px;
+  font-size: 14px; font-weight: 700; letter-spacing: .5px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.5);
+  opacity: 0; pointer-events: none; transition: all .24s; z-index: 400;
+  max-width: 70vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.info { background: linear-gradient(180deg, #2b6fb5, #1d5288); }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-9px); }
+  32% { transform: translateX(9px); }
+  50% { transform: translateX(-6px); }
+  68% { transform: translateX(6px); }
+  85% { transform: translateX(-3px); }
+}
+.shake { animation: shake .38s ease; }
+
+/* ============================================================
+   结算面板
+   ============================================================ */
+#overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(3,12,8,.78);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+  opacity: 1; transition: opacity .22s;
+}
+#overlay.hidden { display: none; }
+
+.panel {
+  width: 460px; max-width: 92vw;
+  background: linear-gradient(180deg, #10402a, #08281a);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px; padding: 26px 28px 22px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+  animation: panelIn .28s cubic-bezier(.2,.9,.3,1.05) both;
+}
+@keyframes panelIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+
+.panel h2 { font-size: 21px; text-align: center; margin-bottom: 4px; letter-spacing: 3px; color: #ffe9a3; }
+.panel .sub { text-align: center; font-size: 12.5px; color: #93bfa4; margin-bottom: 18px; }
+.srow {
+  display: grid; grid-template-columns: 60px 1fr 72px 84px;
+  align-items: center; gap: 8px;
+  padding: 9px 12px; border-radius: 9px; margin-bottom: 6px;
+  font-size: 13.5px; background: rgba(255,255,255,.045);
+}
+.srow.win { background: rgba(60,190,120,.16); border: 1px solid rgba(80,220,140,.3); }
+.srow.lose { opacity: .72; }
+.srow .rk { font-weight: 800; color: #ffd84d; }
+.srow .nm { font-weight: 600; }
+.srow .tm { font-size: 11.5px; color: #9fd4b4; }
+.srow .dv { font-size: 11.5px; color: #b9e3c9; text-align: right; }
+.upgrade {
+  margin: 16px 0 18px; padding: 12px 16px; border-radius: 10px;
+  background: rgba(255,216,77,.09); border: 1px solid rgba(255,216,77,.25);
+  font-size: 13.5px; line-height: 1.75; color: #ffe9a3;
+}
+.upgrade b { color: #fff; }
+.panel .actions { display: flex; justify-content: center; gap: 12px; }
+
+/* 积分变化 */
+.srow .dv { font-variant-numeric: tabular-nums; font-weight: 700; }
+.srow .dv.up, .rank-line .up { color: #4fe08c; }
+.srow .dv.down, .rank-line .down { color: #ff7a7a; }
+.rank-line {
+  text-align: center; font-size: 12.5px; color: #a9cbb8;
+  margin: -8px 0 16px; letter-spacing: .5px;
+}
+.rank-line b { letter-spacing: 1px; }
+
+/* ============================================================
+   等级排行榜
+   ============================================================ */
+#rankPanel {
+  position: fixed; inset: 0; z-index: 520;
+  background: rgba(3,12,8,.80);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+#rankPanel.hidden { display: none; }
+
+.rank-card {
+  width: 600px; max-width: 94vw; max-height: 88vh; overflow: auto;
+  background: linear-gradient(180deg, #10402a, #08281a);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px; padding: 22px 24px 18px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+  animation: panelIn .28s cubic-bezier(.2,.9,.3,1.05) both;
+}
+.rank-head { display: flex; align-items: center; justify-content: space-between; }
+.rank-head h2 { font-size: 20px; letter-spacing: 3px; color: #ffe9a3; }
+.rank-close {
+  width: 30px; height: 30px; padding: 0; border-radius: 8px;
+  font-size: 19px; line-height: 1; font-weight: 400;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+  color: #b9d8c6;
+}
+.rank-close:hover { background: rgba(255,255,255,.16); }
+.rank-sub { font-size: 12px; color: #8fbb9f; margin: 6px 0 16px; }
+
+.rank-table-head, .rank-row {
+  display: grid;
+  grid-template-columns: 46px 1fr 88px 74px 54px;
+  align-items: center; gap: 8px;
+}
+.rank-table-head {
+  font-size: 11px; color: #7ea98d; letter-spacing: 1px;
+  padding: 0 12px 8px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+.rank-table-head span:nth-child(4),
+.rank-table-head span:nth-child(5) { text-align: right; }
+
+.rank-row {
+  padding: 10px 12px; border-radius: 9px; margin-top: 6px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid transparent;
+  font-size: 13.5px;
+}
+.rank-row.me {
+  background: rgba(90,180,255,.10);
+  border-color: rgba(120,200,255,.30);
+}
+.rank-row.top1 { background: rgba(255,200,70,.11); border-color: rgba(255,210,90,.28); }
+.rank-row.top1.me { background: rgba(120,190,255,.13); border-color: rgba(150,215,255,.36); }
+
+.rank-no {
+  font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: #7ea98d;
+}
+.rank-row.top1 .rank-no { color: #ffd84d; }
+.rank-row.top2 .rank-no { color: #d6e3ec; }
+.rank-row.top3 .rank-no { color: #d09a6a; }
+
+.rank-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rank-who .nm { font-weight: 700; color: #e9f6ee; display: flex; align-items: center; gap: 6px; }
+.rank-who .nm .me-tag {
+  font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px;
+  background: rgba(120,200,255,.22); color: #9ed4ff; letter-spacing: .5px;
+}
+.rank-who .st { font-size: 11px; color: #8fb9a1; font-variant-numeric: tabular-nums; }
+
+.tier-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: .5px;
+  border: 1px solid currentColor;
+  background: rgba(255,255,255,.05);
+}
+.tier-pill i {
+  width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg);
+  background: currentColor;
+}
+
+.rank-pts {
+  text-align: right; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: #ffe9a3; font-size: 14.5px;
+}
+.rank-firsts { text-align: right; color: #9fd4b4; font-variant-numeric: tabular-nums; }
+
+.rank-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,.09);
+}
+.rank-history { display: flex; align-items: center; gap: 10px; }
+.rh-label { font-size: 11px; color: #7ea98d; letter-spacing: 1px; white-space: nowrap; }
+.rh-dots { display: flex; gap: 5px; }
+.rh-dots i {
+  width: 12px; height: 12px; border-radius: 3px; display: block;
+}
+.rh-dots i.w { background: #35b76f; box-shadow: 0 0 6px rgba(53,183,111,.5); }
+.rh-dots i.l { background: #b3454e; opacity: .8; }
+.rh-dots i.empty { background: rgba(255,255,255,.10); }
+.rank-reset {
+  padding: 7px 14px; font-size: 12px; font-weight: 600;
+  border-radius: 8px; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.13); color: #a9c6b6;
+}
+.rank-reset:hover { background: rgba(200,70,70,.22); border-color: rgba(220,90,90,.4); color: #ffb3b3; }
+.rank-reset.armed {
+  background: rgba(210,60,60,.35); border-color: #ff6b6b; color: #ffdada;
+  animation: tkPulse .8s ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+<!-- ============ 模式选择 ============ -->
+<div id="startScreen">
+  <div class="start-wrap">
+    <div class="start-title">掼蛋</div>
+    <div class="start-sub">四 人 两 副 牌 · 逢 人 配 · 从 2 打 到 A</div>
+    <div class="mode-grid">
+      <div class="mode-card" id="modeSolo">
+        <span class="mi">♠</span>
+        <h3>单人模式</h3>
+        <p>与三位 AI 同桌。可以选择难度，战绩和段位会自动保存。</p>
+        <div class="diff-row" id="diffRow">
+          <button data-diff="easy">简单</button>
+          <button data-diff="normal" class="on">普通</button>
+          <button data-diff="hard">困难</button>
+        </div>
+      </div>
+      <div class="mode-card" id="modeOnline">
+        <span class="mi">♣</span>
+        <h3>联机模式</h3>
+        <p>创建房间并分享房间号，好友即可加入。空位由 AI 补上，2 人也能开局。
+          同一台电脑开多个窗口即可对战，跨设备则需运行附带的 ws-server.js。</p>
+      </div>
+    </div>
+    <div class="start-foot">双击 index.html 即可运行 · 单人模式完全离线</div>
+  </div>
+</div>
+
+<!-- ============ 联机大厅 ============ -->
+<div id="lobbyScreen" class="hidden">
+  <div class="lobby-card">
+    <h2>联机对战</h2>
+
+    <div id="lobbyHome" class="lobby-actions-row">
+      <button id="btnCreateRoom" class="primary">创建房间</button>
+      <div class="join-row">
+        <input id="roomInput" maxlength="4" placeholder="输入 4 位房间号" />
+        <button id="btnJoinRoom">加入</button>
+      </div>
+      <div class="join-row">
+        <input id="wsUrl" placeholder="服务器地址（可选，ws://192.168.1.8:8080）" />
+      </div>
+      <div class="lobby-hint" id="lobbyHomeHint">留空服务器地址＝同一台电脑开多个窗口联机；<br>填写 ws 地址＝跨设备联机（需先运行 ws-server.js）</div>
+    </div>
+
+    <div id="lobbyRoom" class="hidden">
+      <div class="room-code">房间号<b id="roomCodeText">----</b></div>
+      <div class="seat-list" id="lobbySeats"></div>
+      <div class="lobby-actions-row">
+        <button id="btnStartOnline" class="primary">开始游戏</button>
+      </div>
+      <div class="lobby-hint" id="lobbyHint"></div>
+    </div>
+
+    <div class="lobby-foot">
+      <button id="btnLeaveRoom" class="ghost">离开房间</button>
+      <button id="btnBackStart" class="ghost">返回</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div id="topbar">
+    <div class="my-rank" id="myRankChip">
+      <span class="tier-dot" id="myRankDot"></span>
+      <span class="tier-name" id="myRankTier">白银</span>
+      <span class="tier-pts" id="myRankPts">1000</span>
+    </div>
+    <div class="badge myteam" id="badgeTeam0">我方 · 打 2</div>
+    <div class="badge cur" id="badgeCur">本局级牌 2</div>
+    <div class="badge" id="badgeTeam1">对方 · 打 2</div>
+    <button id="btnRank" class="rank-btn">排行榜</button>
+  </div>
+
+  <div id="table">
+    <!-- 对家（队友） -->
+    <div class="seat seat2" id="seat2">
+      <div class="back-stack"><i></i><i></i><i></i></div>
+      <div class="meta">
+        <span class="name">对家</span>
+        <span class="cnt">27 张</span>
+        <span class="lv">打 2</span>
+        <span class="team t0">我方</span>
+      </div>
+    </div>
+
+    <!-- 左家（对手） -->
+    <div class="seat seat3" id="seat3">
+      <div class="back-stack"><i></i><i></i><i></i></div>
+      <div class="meta">
+        <span class="name">左家</span>
+        <span class="cnt">27 张</span>
+        <span class="lv">打 2</span>
+        <span class="team t1">对方</span>
+      </div>
+    </div>
+
+    <!-- 右家（对手） -->
+    <div class="seat seat1" id="seat1">
+      <div class="back-stack"><i></i><i></i><i></i></div>
+      <div class="meta">
+        <span class="name">右家</span>
+        <span class="cnt">27 张</span>
+        <span class="lv">打 2</span>
+        <span class="team t1">对方</span>
+      </div>
+    </div>
+
+    <!-- 中央出牌区 -->
+    <div id="centerArea">
+      <div id="playCards"></div>
+      <div id="playTypeLabel"></div>
+    </div>
+
+    <!-- 玩家 -->
+    <div class="seat seat0" id="seat0">
+      <div class="hand" id="myHand"></div>
+    </div>
+
+    <!-- 回合倒计时 -->
+    <div id="turnTimer" class="hidden">
+      <svg viewBox="0 0 52 52">
+        <circle class="tk-bg" cx="26" cy="26" r="22"></circle>
+        <circle class="tk-fg" cx="26" cy="26" r="22"></circle>
+      </svg>
+      <span class="tk-num" id="turnTimerNum">20</span>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btnPlay" class="primary disabled">出牌</button>
+    <button id="btnPass" class="disabled">不要</button>
+    <button id="btnHint" class="disabled">提示</button>
+    <button id="btnReset" class="disabled">重选</button>
+    <div class="spacer"></div>
+    <button id="btnSortRank" class="ghost">按点数</button>
+    <button id="btnSortSuit" class="ghost">按花色</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="overlay" class="hidden"></div>
+
+<!-- 等级排行榜 -->
+<div id="rankPanel" class="hidden">
+  <div class="rank-card">
+    <div class="rank-head">
+      <h2>等级排行榜</h2>
+      <button id="btnRankClose" class="rank-close" title="关闭">×</button>
+    </div>
+    <div class="rank-sub" id="rankSub">生涯战绩</div>
+    <div class="rank-table-head">
+      <span>名次</span><span>玩家</span><span>段位</span><span>积分</span><span>头游</span>
+    </div>
+    <div id="rankRows"></div>
+    <div class="rank-foot">
+      <div class="rank-history">
+        <span class="rh-label">近期战绩</span>
+        <div class="rh-dots" id="rhDots"></div>
+      </div>
+      <button id="btnRankReset" class="rank-reset">重置战绩</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==================================================================
+ *  掼蛋 Guandan —— 纯前端单文件实现
+ *
+ *  代码分层：
+ *    1. CONFIG            规则常量 / AI 参数
+ *    2. 基础工具          牌力、逢人配判定、牌面文字
+ *    3. 核心纯函数        getCardType / couldBeat / findBestPlay
+ *    4. AI                手数拆分、出牌决策
+ *    5. 游戏流程          发牌、轮转、结算、进贡
+ *    6. 渲染与交互
+ *    7. selfTest          规则自测
+ * ================================================================== */
+
+/* ==================================================================
+ * 1. CONFIG —— 所有规则常量集中于此
+ * ================================================================== */
+const CONFIG = {
+  /* ---- 座位与队伍 ---- */
+  SEAT_NAMES: ["你", "右家", "对家", "左家"],
+  // 逆时针顺序：0(下) → 1(右) → 2(上) → 3(左)，因此 next = (i + 1) % 4
+  // 队伍：0/2 为我方，1/3 为对方
+  TEAM_OF: [0, 1, 0, 1],
+  TEAM_NAME: ["我方", "对方"],
+
+  /* ---- 级数 ---- */
+  LEVEL_START: 2,       // 起始级数
+  LEVEL_MAX: 14,        // A = 14，过 A 即胜
+  // 升级幅度：双下 +3、头游/三游同队 +2、头游/末游同队 +1
+  UPGRADE_DOUBLE_DOWN: 3,
+  UPGRADE_MID: 2,
+  UPGRADE_LAST: 1,
+
+  /* ---- 牌型表 ---- */
+  TYPE_NAME: {
+    SINGLE: "单张", PAIR: "对子", TRIPLE: "三张", FULL_HOUSE: "三带二",
+    STRAIGHT: "顺子", TUBE: "连对", PLATE: "钢板", BOMB: "炸弹",
+    STRAIGHT_FLUSH: "同花顺", KING_BOMB: "四大天王"
+  },
+  // 炸弹等级（bombLevel）用于跨牌型比较：
+  //   4 炸 = 4，5 炸 = 5，同花顺 = 5.5，6 炸 = 6 … 8 炸 = 8，四大天王 = 100
+  SF_BOMB_LEVEL: 5.5,
+  KING_BOMB_LEVEL: 100,
+  MAX_SAME_RANK: 8,     // 两副牌同点数最多 8 张
+  DECK_COUNT: 2,
+  HAND_SIZE: 27,
+
+  /* ---- AI 参数 ---- */
+  AI: {
+    thinkMin: 600,          // 思考延迟下限（ms）
+    thinkMax: 1200,         // 思考延迟上限（ms）
+    dangerHandSize: 5,      // 对手手牌 ≤ 5 张时需要拦截
+    mateTrustSize: 5,       // 队友手牌 ≤ 5 张时主动让牌
+    wildCost: 150,          // 逢人配在代价函数中的权重（很贵，尽量别乱用）
+    bombPenaltyBase: 420,   // 出炸弹的固定代价惩罚
+    bombPenaltyPerCard: 70, // 每多一张炸弹牌的额外惩罚
+    leadSizeWeight: 7       // 领出时长牌型的加权（越大越偏好长牌型）
+  },
+
+  /* ---- 单人模式难度 ----
+   * blunder          AI 失误概率（放弃最优解，乱出一手或干脆不要）
+   * dangerHandSize   对手手牌少于多少张时开始用大牌/炸弹拦截
+   * 简单：经常失误、拦截晚；困难：几乎不失误、提前封锁
+   */
+  DIFFICULTY: {
+    easy:   { key: "easy",   label: "简单", blunder: 0.26, dangerHandSize: 3 },
+    normal: { key: "normal", label: "普通", blunder: 0.06, dangerHandSize: 5 },
+    hard:   { key: "hard",   label: "困难", blunder: 0.00, dangerHandSize: 7 }
+  },
+
+  /* ---- 进贡/还贡开关 ---- */
+  TRIBUTE_ENABLED: true,
+  RETURN_MAX_RANK: 10,    // 还贡牌点数上限（不大于 10）
+
+  /* ---- 回合倒计时 ---- */
+  TURN_SECONDS: 20,       // 玩家每回合出牌时限（秒）
+  TURN_WARN: 5,           // 剩余多少秒时转为红色告警
+  AUTO_ON_TIMEOUT: true,  // 超时后自动代打（false 则只提示不代打）
+
+  /* ---- 等级积分与排行榜 ---- */
+  RANK: {
+    storageKey: "guandan_profile_v1",   // localStorage 键名
+    startRating: 1000,                  // 初始积分
+    winPoints: 20,                      // 队伍获胜加分
+    losePoints: 20,                     // 队伍落败扣分
+    positionBonus: [5, 2, -2, -5],      // 头游/二游/三游/末游 的个人名次修正
+    // 均值回归系数：每局先把积分往 startRating 拉回 2%。
+    // 作用：积分是"胜率的积分"，长期稳定在 1000 + 本局净得分/0.02，
+    // 避免纯加减分退化成随机游走、打完几百局后积分毫无意义。
+    meanReversion: 0.02,
+    historyLimit: 20,                   // 最多保留多少场历史
+    // 段位表：按 min 从高到低排列
+    tiers: [
+      { min: 1750, name: "王者", color: "#e0563f" },
+      { min: 1600, name: "大师", color: "#a855f7" },
+      { min: 1450, name: "钻石", color: "#38bdf8" },
+      { min: 1300, name: "铂金", color: "#22d3a5" },
+      { min: 1150, name: "黄金", color: "#f0b429" },
+      { min: 1000, name: "白银", color: "#c2ced8" },
+      { min: 0,    name: "青铜", color: "#b0794a" }
+    ]
+  }
+};
+
+/* 牌面文字：2~10 用数字，11~14 用 J/Q/K/A，15/16 为王 */
+const RANK_TEXT = {
+  2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10",
+  11: "J", 12: "Q", 13: "K", 14: "A", 15: "小", 16: "大"
+};
+const SUITS = ["♠", "♥", "♣", "♦"];   // 0 黑桃 1 红桃 2 梅花 3 方块
+const SUIT_RED = [false, true, false, true];
+
+/* ==================================================================
+ * 2. 基础工具
+ * ================================================================== */
+
+/** 是否逢人配：红桃级牌（s === 1 表示红桃） */
+function isWild(card, level) {
+  return card.s === 1 && card.r === level;
+}
+
+/** 是否大小王 */
+function isJokerRank(r) { return r === 15 || r === 16; }
+
+/**
+ * 牌力（power）—— 用于非顺子类牌型的大小比较
+ *   2 < 3 < … < 10 < J < Q < K < A < 级牌 < 小王 < 大王
+ *   即：普通牌 = 自身点数；级牌 = 15；小王 = 16；大王 = 17
+ */
+function pw(r, level) {
+  if (r === 16) return 17;
+  if (r === 15) return 16;
+  if (r === level) return 15;
+  return r;
+}
+
+function rankText(r) { return RANK_TEXT[r] || "?"; }
+
+/** 生成一张牌（用于测试与发牌） */
+let _uid = 0;
+function mk(r, s) { return { id: ++_uid, r: r, s: s }; }
+
+/** 牌面可读描述，如 "♥5" */
+function cardText(c) {
+  if (c.r === 15) return "小王";
+  if (c.r === 16) return "大王";
+  return SUITS[c.s] + rankText(c.r);
+}
+
+/* ==================================================================
+ * 3. 核心纯函数
+ * ================================================================== */
+
+/**
+ * 判断一组牌能否覆盖序列 seq 中的每个位置（各需 copies 张）。
+ * seq 中的 1 表示"A 当 1 用"（A-2-3-4-5 的最小顺）。
+ * 返回还需要的万能牌数量；若超过 W 则返回 -1（不可行）。
+ *
+ * 正确性说明：调用方保证 cards.length === seq.length * copies + W，
+ * 因此 "need <= W" 等价于 "全部手牌都被用上，没有多余牌"。
+ */
+function seqCover(cnt, W, seq, copies) {
+  let need = 0;
+  for (let i = 0; i < seq.length; i++) {
+    const q = seq[i];
+    const nat = (q === 1) ? 14 : q;         // 序列位 1 对应自然点数 A(14)
+    const have = Math.min(cnt[nat] || 0, copies);
+    need += copies - have;
+  }
+  return need <= W ? need : -1;
+}
+
+/**
+ * getCardType —— 牌型识别（核心）
+ *
+ * @param {Array} cards 牌数组
+ * @param {number} level 当前级牌点数（2~14）
+ * @return {null | {type,size,power,bombLevel}}
+ *   type       牌型枚举名
+ *   size       张数
+ *   power      同类型比较用的关键牌数值
+ *   bombLevel  0 表示非炸弹；>0 表示炸弹档位（见 CONFIG）
+ *
+ * 【逢人配枚举思路】
+ * 手上最多只有 2 张逢人配（两副牌的红桃级牌），所以可以直接把所有
+ * 可能的"替代方案"枚举一遍：
+ *   - 同点数类（对/三/炸）：所有非配牌必须同点数，缺几张就用几张配牌补；
+ *   - 三带二：枚举 (三张点数 a, 对子点数 b) 的 2 种有序组合；
+ *   - 顺子/连对/钢板：枚举起点 s，逐位检查缺口是否能用配牌补足；
+ *   - 同花顺：在顺子基础上再加"所有非配牌同花色"约束。
+ * 最后按「炸弹等级 → 关键牌力」取最优解释。
+ */
+function getCardType(cards, level) {
+  if (!cards || cards.length === 0) return null;
+  const n = cards.length;
+  if (n > CONFIG.MAX_SAME_RANK) return null;
+
+  /* --- 拆分逢人配与普通牌 --- */
+  const wilds = [];
+  const rest = [];
+  for (let i = 0; i < cards.length; i++) {
+    if (isWild(cards[i], level)) wilds.push(cards[i]);
+    else rest.push(cards[i]);
+  }
+  const W = wilds.length;
+
+  /* --- 普通牌按点数计数 --- */
+  const cnt = {};
+  for (let i = 0; i < rest.length; i++) {
+    const r = rest[i].r;
+    cnt[r] = (cnt[r] || 0) + 1;
+  }
+  const rankList = Object.keys(cnt).map(Number).sort(function (a, b) { return a - b; });
+
+  const out = [];
+  function push(type, size, power, bombLevel) {
+    out.push({ type: type, size: size, power: power, bombLevel: bombLevel });
+  }
+
+  /* ---------- 单张 ---------- */
+  if (n === 1) {
+    push("SINGLE", 1, pw(cards[0].r, level), 0);
+  }
+
+  /* ---------- 四大天王：2 大王 + 2 小王 ---------- */
+  if (n === 4 && W === 0 && cnt[16] === 2 && cnt[15] === 2) {
+    push("KING_BOMB", 4, 0, CONFIG.KING_BOMB_LEVEL);
+  }
+
+  /* ---------- 同点数：对子 / 三张 / 炸弹 ---------- */
+  if (n >= 2 && rankList.length <= 1) {
+    let r, c0;
+    if (rankList.length === 1) { r = rankList[0]; c0 = cnt[r]; }
+    else { r = level; c0 = 0; }            // 全部是逢人配 → 视为级牌本身
+
+    const need = n - c0;                    // 还差几张（恰好等于 W）
+    const okAllWild = (c0 === 0 && W === n && n <= 2);   // 最多 2 张配牌
+    const okAnchor = (c0 >= 1 && need <= W && (!isJokerRank(r) || need === 0));
+
+    if (need === 0 || okAnchor || okAllWild) {
+      if (n === 2) push("PAIR", 2, pw(r, level), 0);
+      else if (n === 3) push("TRIPLE", 3, pw(r, level), 0);
+      else if (n >= 4) push("BOMB", n, pw(r, level), n);
+    }
+  }
+
+  /* ---------- 三带二（5 张：3 + 2） ---------- */
+  if (n === 5 && rankList.length === 2) {
+    const x = rankList[0], y = rankList[1];
+    const combos = [[x, y], [y, x]];
+    for (let i = 0; i < 2; i++) {
+      const a = combos[i][0], b = combos[i][1];
+      const ca = cnt[a], cb = cnt[b];
+      if (ca > 3 || cb > 2) continue;
+      const needW = (3 - ca) + (2 - cb);
+      if (needW !== W) continue;
+      if ((3 - ca) > 0 && isJokerRank(a)) continue;   // 配牌不能替代王
+      if ((2 - cb) > 0 && isJokerRank(b)) continue;
+      push("FULL_HOUSE", 5, pw(a, level), 0);         // 比较三张部分
+    }
+  }
+
+  /* ---------- 顺子（5 张连续单牌） ---------- */
+  // 序列位 1..14：1 表示 A 当最小（A-2-3-4-5），14 表示 A 当最大（10-J-Q-K-A）
+  // 关键牌使用「自然点数」比较：A2345 最小、10JQKA 最大
+  if (n === 5) {
+    for (let s = 1; s <= 10; s++) {
+      if (seqCover(cnt, W, [s, s + 1, s + 2, s + 3, s + 4], 1) >= 0) {
+        push("STRAIGHT", 5, (s === 1) ? 5 : s + 4, 0);
+      }
+    }
+  }
+
+  /* ---------- 同花顺（5 张同花色连续牌） ---------- */
+  if (n === 5) {
+    // 注意：花色索引 0 表示黑桃，不能用真值判断，必须显式比较
+    const firstSuit = rest.length ? rest[0].s : -1;
+    let multiSuit = false;
+    for (let i = 1; i < rest.length; i++) {
+      if (rest[i].s !== firstSuit) { multiSuit = true; break; }
+    }
+    if (!multiSuit) {                     // 非配牌必须同一花色（配牌可任意花色）
+      for (let s = 1; s <= 10; s++) {
+        if (seqCover(cnt, W, [s, s + 1, s + 2, s + 3, s + 4], 1) >= 0) {
+          push("STRAIGHT_FLUSH", 5, (s === 1) ? 5 : s + 4, CONFIG.SF_BOMB_LEVEL);
+        }
+      }
+    }
+  }
+
+  /* ---------- 连对（6 张 = 3 个连续对子） ---------- */
+  if (n === 6) {
+    for (let s = 1; s <= 12; s++) {
+      if (seqCover(cnt, W, [s, s + 1, s + 2], 2) >= 0) {
+        push("TUBE", 6, (s === 1) ? 3 : s + 2, 0);
+      }
+    }
+  }
+
+  /* ---------- 钢板（6 张 = 2 个连续三张） ---------- */
+  if (n === 6) {
+    for (let s = 1; s <= 13; s++) {
+      if (seqCover(cnt, W, [s, s + 1], 3) >= 0) {
+        push("PLATE", 6, (s === 1) ? 2 : s + 1, 0);
+      }
+    }
+  }
+
+  if (out.length === 0) return null;
+
+  /* --- 取"最大合法牌型"：炸弹档位优先，其次关键牌力 --- */
+  out.sort(function (a, b) {
+    const sa = a.bombLevel * 1000 + a.power;
+    const sb = b.bombLevel * 1000 + b.power;
+    return sb - sa;
+  });
+  return out[0];
+}
+
+/**
+ * couldBeat —— 判断 next 能否压过 prev（核心纯函数）
+ *
+ * 规则：
+ *   1. 非炸弹之间必须同类型、同张数，比关键牌点数；
+ *   2. 炸弹可压任何非炸弹；
+ *   3. 炸弹之间：档位高者大（张数多者大；同张数比点数）；
+ *   4. 同花顺 > 5 张炸弹，< 6 张炸弹（bombLevel = 5.5）；
+ *   5. 四大天王压一切。
+ */
+function couldBeat(prev, next) {
+  if (!next) return false;
+  if (!prev) return true;
+
+  /* --- 至少一方是炸弹档 --- */
+  if (next.bombLevel > 0 || prev.bombLevel > 0) {
+    if (next.bombLevel === 0) return false;          // 普通牌型压不过炸弹
+    if (prev.bombLevel === 0) return true;           // 炸弹压一切普通牌型
+    if (next.bombLevel !== prev.bombLevel) return next.bombLevel > prev.bombLevel;
+    return next.power > prev.power;                  // 同档炸弹比点数
+  }
+
+  /* --- 普通牌型之间 --- */
+  if (prev.type !== next.type) return false;
+  if (prev.size !== next.size) return false;
+  return next.power > prev.power;
+}
+
+/* ==================================================================
+ * 4. 出牌枚举与 AI
+ * ================================================================== */
+
+/** 牌型显示名（炸弹带张数） */
+function typeLabel(info) {
+  if (!info) return "";
+  if (info.type === "BOMB") return info.size + "张炸弹";
+  return CONFIG.TYPE_NAME[info.type] || info.type;
+}
+
+/**
+ * genPlays —— 枚举手牌中所有合法出牌组合
+ *
+ * 做法：按"牌型"分类生成（而不是 2^27 穷举），每个牌型只生成一个代表组合。
+ * 生成后统一用 getCardType 复核，保证 info 与真实规则完全一致
+ * （例如同花色的顺子会被自动识别为同花顺）。
+ */
+function genPlays(hand, level) {
+  const out = [];
+  const seen = new Set();
+
+  const wilds = [];
+  const byRank = new Map();
+  for (let i = 0; i < hand.length; i++) {
+    const c = hand[i];
+    if (isWild(c, level)) { wilds.push(c); continue; }
+    if (!byRank.has(c.r)) byRank.set(c.r, []);
+    byRank.get(c.r).push(c);
+  }
+  const W = wilds.length;
+  const rankList = Array.from(byRank.keys()).sort(function (a, b) { return a - b; });
+
+  function add(cards) {
+    if (!cards || !cards.length) return;
+    const ids = cards.map(function (c) { return c.id; }).sort(function (a, b) { return a - b; });
+    const key = ids.join(",");
+    if (seen.has(key)) return;
+    seen.add(key);
+    const info = getCardType(cards, level);
+    if (info) out.push({ cards: cards.slice(), info: info });
+  }
+
+  /* ---- 单张 ---- */
+  const singleSeen = new Set();
+  for (let i = 0; i < hand.length; i++) {
+    const c = hand[i];
+    const k = c.r + "_" + c.s;
+    if (singleSeen.has(k)) continue;
+    singleSeen.add(k);
+    add([c]);
+  }
+
+  /* ---- 同点数：对子 / 三张 / 炸弹 ---- */
+  for (let ri = 0; ri < rankList.length; ri++) {
+    const r = rankList[ri];
+    const cs = byRank.get(r);
+    const wildAllow = isJokerRank(r) ? 0 : W;
+    const maxSize = Math.min(CONFIG.MAX_SAME_RANK, cs.length + wildAllow);
+    for (let size = 2; size <= maxSize; size++) {
+      const fromRank = Math.min(cs.length, size);
+      const needW = size - fromRank;
+      if (needW > 0 && isJokerRank(r)) continue;
+      add(cs.slice(0, fromRank).concat(wilds.slice(0, needW)));
+    }
+  }
+  /* 两张配牌自成一对级牌 */
+  if (W >= 2) add(wilds.slice(0, 2));
+
+  /* ---- 三带二 ---- */
+  for (let i = 0; i < rankList.length; i++) {
+    for (let j = 0; j < rankList.length; j++) {
+      if (i === j) continue;
+      const a = rankList[i], b = rankList[j];
+      const ca = byRank.get(a).length, cb = byRank.get(b).length;
+      if (ca < 1 || cb < 1) continue;
+      const ua = Math.min(3, ca), ub = Math.min(2, cb);
+      const needW = (3 - ua) + (2 - ub);
+      if (needW > W) continue;
+      if ((3 - ua) > 0 && isJokerRank(a)) continue;
+      if ((2 - ub) > 0 && isJokerRank(b)) continue;
+      add(byRank.get(a).slice(0, ua)
+        .concat(byRank.get(b).slice(0, ub))
+        .concat(wilds.slice(0, needW)));
+    }
+  }
+
+  /**
+   * 按序列取牌：seq 中每个位置取 copies 张，缺的用配牌补。
+   * 若牌不够则返回 null。
+   */
+  function pickSeq(seq, copies) {
+    const used = [];
+    let wi = 0;
+    for (let i = 0; i < seq.length; i++) {
+      const q = seq[i];
+      const nat = (q === 1) ? 14 : q;
+      const arr = byRank.get(nat) || [];
+      const take = Math.min(copies, arr.length);
+      for (let k = 0; k < take; k++) used.push(arr[k]);
+      if (take < copies) {
+        const need = copies - take;
+        if (wi + need > wilds.length) return null;
+        for (let k = 0; k < need; k++) used.push(wilds[wi + k]);
+        wi += need;
+      }
+    }
+    return used;
+  }
+
+  /* ---- 顺子 ---- */
+  for (let s = 1; s <= 10; s++) {
+    const p = pickSeq([s, s + 1, s + 2, s + 3, s + 4], 1);
+    if (p) add(p);
+  }
+
+  /* ---- 同花顺 ---- */
+  for (let suit = 0; suit < 4; suit++) {
+    // 该花色单独建索引
+    const suitMap = new Map();
+    for (let ri = 0; ri < rankList.length; ri++) {
+      const r = rankList[ri];
+      const arr = byRank.get(r).filter(function (c) { return c.s === suit; });
+      if (arr.length) suitMap.set(r, arr);
+    }
+    if (suitMap.size) {
+      for (let s = 1; s <= 10; s++) {
+        const used = [];
+        let wi = 0, ok = true;
+        for (let k = 0; k < 5; k++) {
+          const q = s + k;
+          const nat = (q === 1) ? 14 : q;
+          const arr = suitMap.get(nat) || [];
+          if (arr.length) used.push(arr[0]);
+          else {
+            if (wi >= wilds.length) { ok = false; break; }
+            used.push(wilds[wi++]);
+          }
+        }
+        if (ok) add(used);
+      }
+    }
+  }
+
+  /* ---- 连对 ---- */
+  for (let s = 1; s <= 12; s++) {
+    const p = pickSeq([s, s + 1, s + 2], 2);
+    if (p) add(p);
+  }
+
+  /* ---- 钢板 ---- */
+  for (let s = 1; s <= 13; s++) {
+    const p = pickSeq([s, s + 1], 3);
+    if (p) add(p);
+  }
+
+  /* ---- 四大天王 ---- */
+  const bigJ = byRank.get(16) || [];
+  const smallJ = byRank.get(15) || [];
+  if (bigJ.length >= 2 && smallJ.length >= 2) {
+    add([bigJ[0], bigJ[1], smallJ[0], smallJ[1]]);
+  }
+
+  return out;
+}
+
+/** 出牌代价：越小越"便宜"，AI 用它挑最小代价的压牌 */
+function playCost(play, level) {
+  let cost = 0;
+  for (let i = 0; i < play.cards.length; i++) {
+    const c = play.cards[i];
+    if (isWild(c, level)) cost += CONFIG.AI.wildCost;
+    else cost += pw(c.r, level) * 3;
+  }
+  if (play.info.bombLevel > 0) {
+    cost += CONFIG.AI.bombPenaltyBase + play.info.bombLevel * CONFIG.AI.bombPenaltyPerCard;
+  }
+  return cost;
+}
+
+/**
+ * findBestPlay —— 找出手牌中能压过 prev 的"最小代价"出法
+ * （核心纯函数，可直接单测）
+ */
+function findBestPlay(hand, prev, level) {
+  level = level || (typeof G !== "undefined" ? G.curLevel : CONFIG.LEVEL_START);
+  const all = genPlays(hand, level);
+  let best = null, bestCost = Infinity;
+  for (let i = 0; i < all.length; i++) {
+    const p = all[i];
+    if (!couldBeat(prev, p.info)) continue;
+    const c = playCost(p, level);
+    if (c < bestCost) { bestCost = c; best = p; }
+  }
+  return best;
+}
+
+/**
+ * decomposeHand —— 手数拆分（贪心）
+ *
+ * 思路：
+ *   ① 先把"炸弹/同花顺"整体抽出来单独保留（这类牌不该拆散当普通牌打）；
+ *   ② 剩下的牌反复挑"张数最多的合法组合"（优先钢板/连对/顺子/三带二），
+ *      每次贪心选牌数最多、点数最小的组合，直到挑不出 ≥2 张的牌型；
+ *   ③ 残余全部作为单张。
+ * 这样得到的手数组就是 AI 眼中的"手数"，手数越少越接近赢。
+ */
+function decomposeHand(hand, level) {
+  const groups = [];
+  let remain = hand.slice();
+
+  /* ① 抽取炸弹（含配牌补成的炸弹） */
+  for (let guard = 0; guard < 8; guard++) {
+    const bombs = genPlays(remain, level).filter(function (p) { return p.info.bombLevel > 0; });
+    if (!bombs.length) break;
+    bombs.sort(function (a, b) {
+      return (b.info.bombLevel - a.info.bombLevel) || (a.info.power - b.info.power);
+    });
+    const b = bombs[0];
+    groups.push(b);
+    const ids = new Set(b.cards.map(function (c) { return c.id; }));
+    remain = remain.filter(function (c) { return !ids.has(c.id); });
+  }
+
+  /* ② 贪心抽取多张牌型 */
+  for (let guard = 0; guard < 20; guard++) {
+    if (remain.length < 2) break;
+    const cands = genPlays(remain, level).filter(function (p) {
+      return p.info.bombLevel === 0 && p.cards.length >= 2;
+    });
+    if (!cands.length) break;
+    cands.sort(function (a, b) {
+      return (b.cards.length - a.cards.length) || (a.info.power - b.info.power);
+    });
+    const best = cands[0];
+    groups.push(best);
+    const ids = new Set(best.cards.map(function (c) { return c.id; }));
+    remain = remain.filter(function (c) { return !ids.has(c.id); });
+  }
+
+  /* ③ 残余单张 */
+  for (let i = 0; i < remain.length; i++) {
+    groups.push({ cards: [remain[i]], info: getCardType([remain[i]], level) });
+  }
+  return groups;
+}
+
+/** 领出时的评分：越小越先出（偏好低点数，长牌型有加成） */
+function leadScore(g) {
+  return g.info.power * 10 - g.cards.length * CONFIG.AI.leadSizeWeight;
+}
+
+/** AI 领出决策 */
+function aiLead(pi, level) {
+  const hand = G.hands[pi];
+  const all = genPlays(hand, level);
+
+  /* 能一把出完就出完 */
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].cards.length === hand.length) return all[i];
+  }
+
+  const groups = decomposeHand(hand, level);
+  const nonBomb = groups.filter(function (g) { return g.info.bombLevel === 0; });
+  const pool = nonBomb.length ? nonBomb : groups;
+  if (!pool.length) return null;
+
+  pool.sort(function (a, b) { return leadScore(a) - leadScore(b); });
+  return pool[0];
+}
+
+/**
+ * 当前难度参数（单人模式生效；联机时 AI 补位一律按"普通"）
+ */
+function currentDifficulty() {
+  const d = CONFIG.DIFFICULTY[G.difficulty] || CONFIG.DIFFICULTY.normal;
+  return d;
+}
+
+/**
+ * aiDecide —— AI 出牌决策（返回 play 或 null 表示"不要"）
+ * 外层包了一层难度处理：按 blunder 概率产生"失误"
+ */
+function aiDecide(pi) {
+  const diff = currentDifficulty();
+  if (diff.blunder > 0 && Math.random() < diff.blunder) {
+    return aiBlunder(pi);
+  }
+  return aiDecideCore(pi);
+}
+
+/** 失误出牌：在合法选项里随便挑一个，或者干脆不要 */
+function aiBlunder(pi) {
+  const level = G.curLevel;
+  const prev = G.trick.lastPlay;
+  const legal = genPlays(G.hands[pi], level).filter(function (p) {
+    return couldBeat(prev ? prev.info : null, p.info);
+  });
+
+  // 领出方必须出牌，不能"不要"
+  if (!prev) {
+    if (!legal.length) return null;
+    return legal[Math.floor(Math.random() * legal.length)];
+  }
+  // 一半概率放弃这一手，一半概率乱出一手
+  if (Math.random() < 0.5 || !legal.length) return null;
+  return legal[Math.floor(Math.random() * legal.length)];
+}
+
+function aiDecideCore(pi) {
+  const level = G.curLevel;
+  const hand = G.hands[pi];
+  const prev = G.trick.lastPlay;
+
+  /* ---- 领出 ---- */
+  if (!prev) return aiLead(pi, level);
+
+  const prevPlayer = prev.player;
+  const isMate = (CONFIG.TEAM_OF[prevPlayer] === CONFIG.TEAM_OF[pi]);
+
+  /* ---- 队友当前最大：一般不压，让队友走 ---- */
+  if (isMate) {
+    // 队友快出完了，坚决不压
+    if (G.hands[prevPlayer].length <= CONFIG.AI.mateTrustSize) return null;
+    // 自己也能一把走完时才考虑接管
+    const all = genPlays(hand, level).filter(function (p) { return couldBeat(prev.info, p.info); });
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].cards.length === hand.length) return all[i];
+    }
+    return null;
+  }
+
+  /* ---- 对手出牌 ---- */
+  const all = genPlays(hand, level).filter(function (p) { return couldBeat(prev.info, p.info); });
+  if (!all.length) return null;
+
+  /* 能一把走完 */
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].cards.length === hand.length) return all[i];
+  }
+
+  const danger = G.hands[prevPlayer].length <= currentDifficulty().dangerHandSize;
+
+  let pool;
+  if (danger) {
+    pool = all;                                   // 对手快出完 → 允许动用炸弹拦截
+  } else {
+    const nonBomb = all.filter(function (p) { return p.info.bombLevel === 0; });
+    if (nonBomb.length) pool = nonBomb;           // 优先保留炸弹
+    else return null;                             // 只能用炸弹 → 忍一手
+  }
+
+  pool.sort(function (a, b) { return playCost(a, level) - playCost(b, level); });
+  return pool[0];
+}
+
+/* ==================================================================
+ * 4b. 等级积分与排行榜
+ *
+ * 积分规则（每局结算一次）：
+ *   队伍胜负  ±CONFIG.RANK.winPoints / losePoints
+ *   个人名次  头游 +5、二游 +2、三游 -2、末游 -5（CONFIG.RANK.positionBonus）
+ * 因此同队的两个人积分也会因为谁是头游而拉开差距。
+ * 数据持久化到 localStorage，不可用时自动退化为内存态（不报错）。
+ * ================================================================== */
+
+const PROFILE = {
+  players: null,   // 4 条玩家档案
+  history: []      // 最近的战绩记录，history[0] 是最新一场
+};
+
+function defaultProfile() {
+  const players = [];
+  for (let i = 0; i < 4; i++) {
+    players.push({
+      id: i,
+      rating: CONFIG.RANK.startRating,
+      games: 0,      // 总局数（小局）
+      wins: 0,       // 胜局
+      firsts: 0,     // 头游次数
+      lasts: 0,      // 末游次数
+      bestLevel: CONFIG.LEVEL_START,  // 生涯最高打到几
+      streak: 0,     // 当前连胜
+      bestStreak: 0  // 最高连胜
+    });
+  }
+  return { players: players, history: [] };
+}
+
+/** 读取本地存档；任何异常都回退到默认档案 */
+function loadProfile() {
+  let saved = null;
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(CONFIG.RANK.storageKey);
+      if (raw) saved = JSON.parse(raw);
+    }
+  } catch (e) {
+    saved = null;   // 无痕模式 / file:// 限制 / JSON 损坏
+  }
+
+  const base = defaultProfile();
+  if (!saved || !Array.isArray(saved.players) || saved.players.length !== 4) {
+    PROFILE.players = base.players;
+    PROFILE.history = [];
+    return;
+  }
+
+  // 逐字段补齐，兼容旧存档
+  PROFILE.players = [];
+  for (let i = 0; i < 4; i++) {
+    const s = saved.players[i] || {};
+    const d = base.players[i];
+    PROFILE.players[i] = {
+      id: i,
+      rating: typeof s.rating === "number" ? s.rating : d.rating,
+      games: s.games || 0,
+      wins: s.wins || 0,
+      firsts: s.firsts || 0,
+      lasts: s.lasts || 0,
+      bestLevel: s.bestLevel || d.bestLevel,
+      streak: s.streak || 0,
+      bestStreak: s.bestStreak || 0
+    };
+  }
+  PROFILE.history = Array.isArray(saved.history) ? saved.history : [];
+}
+
+function saveProfile() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(CONFIG.RANK.storageKey, JSON.stringify({
+        v: 1, players: PROFILE.players, history: PROFILE.history
+      }));
+    }
+  } catch (e) {
+    /* 存不进去就算了，本次会话内仍然可用 */
+  }
+}
+
+/** 按积分取段位 */
+function tierOf(rating) {
+  const tiers = CONFIG.RANK.tiers;
+  for (let i = 0; i < tiers.length; i++) {
+    if (rating >= tiers[i].min) return tiers[i];
+  }
+  return tiers[tiers.length - 1];
+}
+
+/**
+ * 结算一局，写入积分与战绩。
+ * @returns {number[]} 四名玩家的积分变化量
+ */
+function applyResult(order, winnerTeam, inc) {
+  if (!PROFILE.players) loadProfile();   // 兜底：确保档案已装载
+  const deltas = [0, 0, 0, 0];
+
+  for (let i = 0; i < 4; i++) {
+    const p = PROFILE.players[i];
+    const rank = order.indexOf(i);                       // 0..3
+    const won = (CONFIG.TEAM_OF[i] === winnerTeam);
+
+    let d = won ? CONFIG.RANK.winPoints : -CONFIG.RANK.losePoints;
+    d += CONFIG.RANK.positionBonus[rank] || 0;
+
+    p.games++;
+    if (won) {
+      p.wins++;
+      p.streak++;
+      if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+    } else {
+      p.streak = 0;
+    }
+    if (rank === 0) p.firsts++;
+    if (rank === 3) p.lasts++;
+
+    const beforeRating = p.rating;
+    // ① 先做均值回归 ② 再叠加本局得失
+    let r = beforeRating + (CONFIG.RANK.startRating - beforeRating) * CONFIG.RANK.meanReversion;
+    r = Math.max(0, r + d);
+    p.rating = Math.round(r);
+
+    deltas[i] = p.rating - beforeRating;                 // 展示的是净变化
+  }
+
+  /* 生涯最高级数：记录胜方本局打到的级数 */
+  const wl = G.levels[winnerTeam];
+  for (let i = 0; i < 4; i++) {
+    if (CONFIG.TEAM_OF[i] === winnerTeam && wl > PROFILE.players[i].bestLevel) {
+      PROFILE.players[i].bestLevel = wl;
+    }
+  }
+
+  /* 历史战绩 */
+  PROFILE.history.unshift({
+    t: Date.now(),
+    order: order.slice(),
+    winnerTeam: winnerTeam,
+    inc: inc,
+    levels: G.levels.slice()
+  });
+  if (PROFILE.history.length > CONFIG.RANK.historyLimit) {
+    PROFILE.history.length = CONFIG.RANK.historyLimit;
+  }
+
+  saveProfile();
+  return deltas;
+}
+
+/** 按积分降序的排名列表（同分看胜场，再看头游） */
+function getRanking() {
+  const list = [];
+  for (let i = 0; i < 4; i++) list.push({ seat: i, p: PROFILE.players[i] });
+  list.sort(function (a, b) {
+    return (b.p.rating - a.p.rating) ||
+      (b.p.wins - a.p.wins) ||
+      (b.p.firsts - a.p.firsts);
+  });
+  return list;
+}
+
+function winRate(p) {
+  return p.games ? Math.round(p.wins / p.games * 100) : 0;
+}
+
+/* ---------------- 排行榜渲染 ---------------- */
+
+function renderMyRankChip() {
+  if (!PROFILE.players) return;
+  const p = PROFILE.players[0];
+  const t = tierOf(p.rating);
+  const chip = $("myRankChip");
+  if (!chip) return;
+  chip.style.color = t.color;
+  $("myRankDot").style.background = t.color;
+  $("myRankDot").style.color = t.color;
+  $("myRankTier").textContent = t.name;
+  $("myRankTier").style.color = t.color;
+  $("myRankPts").textContent = p.rating;
+}
+
+function renderRankPanel() {
+  const list = getRanking();
+
+  let html = "";
+  for (let k = 0; k < list.length; k++) {
+    const seat = list[k].seat;
+    const p = list[k].p;
+    const t = tierOf(p.rating);
+    const isMe = (seat === 0);
+    const cls = ["rank-row"];
+    if (isMe) cls.push("me");
+    if (k === 0) cls.push("top1");
+    else if (k === 1) cls.push("top2");
+    else if (k === 2) cls.push("top3");
+
+    const teamTag = CONFIG.TEAM_NAME[CONFIG.TEAM_OF[seat]];
+    const streakTxt = p.streak >= 2 ? " · " + p.streak + " 连胜" : "";
+
+    html += '<div class="' + cls.join(" ") + '">' +
+      '<span class="rank-no">' + (k + 1) + "</span>" +
+      '<div class="rank-who">' +
+        '<span class="nm">' + CONFIG.SEAT_NAMES[seat] +
+          (isMe ? '<span class="me-tag">我</span>' : "") +
+        "</span>" +
+        '<span class="st">' + p.games + " 场 · 胜率 " + winRate(p) + "%" +
+          " · " + teamTag + streakTxt + "</span>" +
+      "</div>" +
+      '<span class="tier-pill" style="color:' + t.color + '">' +
+        "<i></i>" + t.name + "</span>" +
+      '<span class="rank-pts">' + p.rating + "</span>" +
+      '<span class="rank-firsts">' + p.firsts + "</span>" +
+      "</div>";
+  }
+  $("rankRows").innerHTML = html;
+
+  $("rankSub").textContent = "生涯战绩 · 共 " + PROFILE.players[0].games +
+    " 局 · 我方胜率 " + winRate(PROFILE.players[0]) + "%";
+
+  /* 近期战绩：从我方（0 号位）视角，最近 10 局 */
+  let dots = "";
+  const recent = PROFILE.history.slice(0, 10);
+  for (let i = 0; i < recent.length; i++) {
+    const h = recent[i];
+    const won = (CONFIG.TEAM_OF[0] === h.winnerTeam);
+    dots += '<i class="' + (won ? "w" : "l") + '" title="' +
+      (won ? "胜" : "负") + " " + h.inc + ' 级"></i>';
+  }
+  for (let i = recent.length; i < 10; i++) dots += '<i class="empty"></i>';
+  $("rhDots").innerHTML = dots;
+}
+
+function showRankPanel() {
+  renderRankPanel();
+  pauseTurnTimer();          // 看排行榜时暂停出牌倒计时
+  $("rankPanel").classList.remove("hidden");
+}
+
+function hideRankPanel() {
+  if ($("rankPanel").classList.contains("hidden")) return;
+  $("rankPanel").classList.add("hidden");
+  resumeTurnTimer();         // 关掉后接着倒计时
+}
+
+/* ==================================================================
+ * 5. 游戏流程
+ * ================================================================== */
+
+const G = {
+  hands: [[], [], [], []],
+  levels: [CONFIG.LEVEL_START, CONFIG.LEVEL_START],  // 两队各自级数
+  bankerTeam: 0,
+  curLevel: CONFIG.LEVEL_START,
+  turn: 0,
+  trick: null,
+  outOrder: [],        // 本局出完牌的先后顺序
+  phase: "idle",       // idle | playing | over
+  selected: new Set(),
+  sortMode: "rank",
+  roundNo: 0,
+  lastResult: null,    // 上一局名次
+  turnSeq: 0,
+  gameOver: false,
+
+  /* ---- 模式相关 ---- */
+  mode: "solo",                              // solo | online
+  mySeat: 0,                                 // 本机玩家坐哪个位置
+  seatKind: ["human", "ai", "ai", "ai"],     // 每个座位由真人还是 AI 控制
+  difficulty: "normal",                      // 单人模式难度
+  stateSeq: 0,                               // 状态版本号（联机时用于判断是否需要重绘）
+  ev: null,                                  // 最近一次可表现事件（联机时同步给客机做动画）
+  evSeq: 0
+};
+
+/** 记录一个"可表现事件"，客机收到 state 时据此补放动画 */
+function markEvent(ev) {
+  G.ev = ev;
+  G.evSeq++;
+}
+
+function buildDeck() {
+  const deck = [];
+  for (let d = 0; d < CONFIG.DECK_COUNT; d++) {
+    for (let s = 0; s < 4; s++) {
+      for (let r = 2; r <= 14; r++) deck.push({ id: ++_uid, r: r, s: s });
+    }
+    deck.push({ id: ++_uid, r: 15, s: -1 });  // 小王
+    deck.push({ id: ++_uid, r: 16, s: -1 });  // 大王
+  }
+  return deck;   // 108 张
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function sortHand(hand, mode) {
+  const lv = G.curLevel;
+  return hand.slice().sort(function (a, b) {
+    if (mode === "suit") {
+      const sa = a.s === -1 ? 9 : a.s;
+      const sb = b.s === -1 ? 9 : b.s;
+      if (sa !== sb) return sa - sb;
+      return pw(b.r, lv) - pw(a.r, lv);
+    }
+    const pa = pw(a.r, lv), pb = pw(b.r, lv);
+    if (pa !== pb) return pb - pa;
+    const sa = a.s === -1 ? 9 : a.s;
+    const sb = b.s === -1 ? 9 : b.s;
+    return sa - sb;
+  });
+}
+
+/* ---------------- 进贡 / 还贡 ---------------- */
+
+function moveCard(from, to, card) {
+  G.hands[from] = G.hands[from].filter(function (c) { return c.id !== card.id; });
+  G.hands[to].push(card);
+}
+
+/** 挑一张还贡牌：不大于 10、非逢人配、尽量小 */
+function pickReturnCard(hand, excludeId) {
+  const lv = G.curLevel;
+  let cand = hand.filter(function (c) {
+    return c.id !== excludeId && c.s !== -1 && c.r <= CONFIG.RETURN_MAX_RANK && !isWild(c, lv);
+  });
+  if (!cand.length) {
+    cand = hand.filter(function (c) { return c.id !== excludeId; });
+  }
+  if (!cand.length) return null;
+  cand.sort(function (a, b) { return pw(a.r, lv) - pw(b.r, lv); });
+  return cand[0];
+}
+
+/** 执行进贡/还贡，返回提示文本数组 */
+function applyTribute() {
+  const msgs = [];
+  if (!CONFIG.TRIBUTE_ENABLED || G.roundNo === 0 || !G.lastResult) return msgs;
+
+  const order = G.lastResult;              // [头游, 二游, 三游, 末游]
+  const pairs = [];
+  const t0 = CONFIG.TEAM_OF[order[0]];
+  if (CONFIG.TEAM_OF[order[1]] === t0) {
+    // 双下：末游 → 头游，三游 → 二游
+    pairs.push({ from: order[3], to: order[0] });
+    pairs.push({ from: order[2], to: order[1] });
+  } else {
+    pairs.push({ from: order[3], to: order[0] });
+  }
+
+  const lv = G.curLevel;
+  for (let i = 0; i < pairs.length; i++) {
+    const pr = pairs[i];
+    /* 抗贡：手握两张大王 */
+    const bigJokers = G.hands[pr.from].filter(function (c) { return c.r === 16; });
+    if (bigJokers.length >= 2) {
+      msgs.push(seatLabel(pr.from) + " 手握两张大王，抗贡！");
+      continue;
+    }
+    /* 进贡：最大的一张（逢人配除外） */
+    const cand = G.hands[pr.from].filter(function (c) { return !isWild(c, lv); });
+    if (!cand.length) continue;
+    cand.sort(function (a, b) { return pw(b.r, lv) - pw(a.r, lv); });
+    const give = cand[0];
+    moveCard(pr.from, pr.to, give);
+
+    /* 还贡：不大于 10 的最小牌 */
+    const back = pickReturnCard(G.hands[pr.to], -1);
+    if (back) moveCard(pr.to, pr.from, back);
+    msgs.push(seatLabel(pr.from) + " 进贡 " + cardText(give) +
+      " 给 " + seatLabel(pr.to) +
+      (back ? "，还贡 " + cardText(back) : ""));
+  }
+  return msgs;
+}
+
+/* ---------------- 发牌 / 开局 ---------------- */
+
+function startRound() {
+  stopTurnTimer();
+  G.hands = [[], [], [], []];
+  G.outOrder = [];
+  G.selected = new Set();
+  G.gameOver = false;
+  G.curLevel = G.levels[G.bankerTeam];
+
+  const deck = shuffle(buildDeck());
+  for (let i = 0; i < deck.length; i++) G.hands[i % 4].push(deck[i]);
+  for (let i = 0; i < 4; i++) G.hands[i] = sortHand(G.hands[i], "rank");
+
+  const tributeMsgs = applyTribute();
+  for (let i = 0; i < 4; i++) G.hands[i] = sortHand(G.hands[i], "rank");
+
+  /* 先出：首局随机；之后由头游（庄家）先出 */
+  let leader;
+  if (G.roundNo === 0) leader = Math.floor(Math.random() * 4);
+  else leader = G.lastResult[0];
+
+  G.turn = leader;
+  G.trick = { leader: leader, lastPlay: null, passers: new Set() };
+  G.phase = "playing";
+
+  clearPlayArea();
+  renderAll();
+  markEvent({ k: "deal", msgs: tributeMsgs });
+  if (tributeMsgs.length) toast(tributeMsgs.join("；"), 2800, "info");
+  scheduleTurn();
+}
+
+/* ---------------- 轮转 ---------------- */
+
+function nextActiveFrom(i) {
+  let n = (i + 1) % 4, g = 0;
+  while (G.hands[n].length === 0 && g++ < 4) n = (n + 1) % 4;
+  return n;
+}
+
+/* ---- 座位查询 ---- */
+function isMyTurn() { return G.phase === "playing" && G.turn === G.mySeat; }
+function isHumanSeat(s) { return G.seatKind[s] === "human"; }
+
+function scheduleTurn() {
+  renderAll();
+  broadcastState();                          // 联机时把最新状态推给各家客户端
+
+  if (G.phase !== "playing") { stopTurnTimer(); return; }
+
+  const pi = G.turn;
+  const seq = ++G.turnSeq;
+
+  /* ---- 本机真人回合 ---- */
+  if (pi === G.mySeat) {
+    G.selected.clear();
+    renderHand();
+    updateControls();
+    startTurnTimer();
+    return;
+  }
+
+  stopTurnTimer();
+  updateControls();
+
+  /* ---- 远端真人回合：等它的 action 消息，超时由本机托管 ---- */
+  if (isHumanSeat(pi)) {
+    armRemoteTimeout(pi, seq);
+    return;
+  }
+
+  /* ---- AI 回合 ---- */
+  const delay = CONFIG.AI.thinkMin + Math.random() * (CONFIG.AI.thinkMax - CONFIG.AI.thinkMin);
+  setTimeout(function () {
+    if (G.phase !== "playing" || G.turnSeq !== seq || G.turn !== pi) return;
+    const choice = aiDecide(pi);
+    if (choice) doPlay(pi, choice);
+    else doPass(pi);
+  }, delay);
+}
+
+/** 远端真人迟迟不动 → 本机替他托管一手
+ *  （比 TURN_SECONDS 多等 0.8 秒，让客机自己的倒计时先触发，避免抢着出牌） */
+function armRemoteTimeout(seat, seq) {
+  setTimeout(function () {
+    if (G.phase !== "playing" || G.turnSeq !== seq || G.turn !== seat) return;
+    const res = aiDecide(seat);
+    if (res) doPlay(seat, res);
+    else doPass(seat);
+  }, CONFIG.TURN_SECONDS * 1000 + 800);
+}
+
+function advanceTurn() {
+  if (G.phase !== "playing") return;
+  G.turn = nextActiveFrom(G.turn);
+  scheduleTurn();
+}
+
+function doPlay(pi, play) {
+  if (pi === G.mySeat) stopTurnTimer();
+
+  const ids = new Set(play.cards.map(function (c) { return c.id; }));
+  G.hands[pi] = G.hands[pi].filter(function (c) { return !ids.has(c.id); });
+  if (pi === G.mySeat) {
+    G.selected.clear();
+    renderHand();
+    updateControls();
+  }
+
+  G.trick.lastPlay = { player: pi, cards: play.cards, info: play.info };
+  G.trick.passers.clear();
+
+  showPlay(pi, play);
+  markEvent({
+    k: "play", p: pi, info: play.info,
+    cards: play.cards.map(function (c) { return { id: c.id, r: c.r, s: c.s }; })
+  });
+
+
+  if (G.hands[pi].length === 0) {
+    G.outOrder.push(pi);
+    if (checkRoundEnd()) return;
+  }
+  advanceTurn();
+}
+
+function doPass(pi) {
+  if (pi === G.mySeat) stopTurnTimer();
+
+  /* 理论不会发生：领出方必须出牌 */
+  if (!G.trick.lastPlay) {
+    const c = sortHand(G.hands[pi], "rank").pop();
+    const info = getCardType([c], G.curLevel);
+    doPlay(pi, { cards: [c], info: info });
+    return;
+  }
+
+  G.trick.passers.add(pi);
+  showBubble(pi, "不要");
+  markEvent({ k: "pass", p: pi });
+
+  const leader = G.trick.lastPlay.player;
+  const active = [0, 1, 2, 3].filter(function (i) { return G.hands[i].length > 0; });
+  const need = active.filter(function (i) { return i !== leader; });
+
+  if (need.length > 0 && need.every(function (i) { return G.trick.passers.has(i); })) {
+    /* 一圈结束，最后出牌者获得新一轮出牌权 */
+    let nl = leader;
+    if (G.hands[leader].length === 0) nl = nextActiveFrom(leader);
+    G.turn = nl;
+    G.trick = { leader: nl, lastPlay: null, passers: new Set() };
+    clearPlayArea();
+    markEvent({ k: "clear" });
+    setTimeout(function () {
+      if (G.phase !== "playing") return;
+      scheduleTurn();
+    }, 260);
+    return;
+  }
+  advanceTurn();
+}
+
+function checkRoundEnd() {
+  const n = G.outOrder.length;
+  if (n >= 3) { endRound(); return true; }
+  if (n === 2 && CONFIG.TEAM_OF[G.outOrder[0]] === CONFIG.TEAM_OF[G.outOrder[1]]) {
+    endRound();   // 双下，本局提前结束
+    return true;
+  }
+  return false;
+}
+
+function endRound() {
+  G.phase = "over";
+  stopTurnTimer();
+  const order = G.outOrder.slice();
+  for (let i = 0; i < 4; i++) if (order.indexOf(i) < 0) order.push(i);
+
+  const wt = CONFIG.TEAM_OF[order[0]];
+  let inc;
+  if (CONFIG.TEAM_OF[order[1]] === wt) inc = CONFIG.UPGRADE_DOUBLE_DOWN;
+  else if (CONFIG.TEAM_OF[order[2]] === wt) inc = CONFIG.UPGRADE_MID;
+  else inc = CONFIG.UPGRADE_LAST;
+
+  const before = G.levels[wt];
+  let after = before, win = false;
+  if (before >= CONFIG.LEVEL_MAX) {
+    win = true;                       // 打 A 时再赢一局 → 过 A 获胜
+  } else {
+    after = Math.min(CONFIG.LEVEL_MAX, before + inc);
+    G.levels[wt] = after;
+  }
+
+  G.lastResult = order;
+  G.winnerTeam = wt;
+  G.gameOver = win;
+  G.stateSeq++;
+
+  /* 写入等级积分 / 战绩榜（仅单人模式计分） */
+  let deltas = [0, 0, 0, 0];
+  if (G.mode === "solo") {
+    deltas = applyResult(order, wt, inc);
+    renderMyRankChip();
+  }
+
+  renderAll();
+  updateControls();
+  showSettlement(order, wt, inc, before, after, win, deltas);
+
+  /* 联机：把结算数据推给各家客户端 */
+  if (G.mode === "online") {
+    broadcastState();            // 让客机看到最后一手牌与剩余张数
+    broadcast({
+      t: "settle",
+      order: order,
+      wt: wt,
+      inc: inc,
+      before: before,
+      after: after,
+      win: win,
+      levels: G.levels.slice()
+    });
+  }
+}
+
+function nextRound() {
+  document.getElementById("overlay").classList.add("hidden");
+  if (G.mode === "online" && NET.role === "guest") return;   // 客机等房主开下一局
+  if (G.gameOver) { newGame(); return; }
+  G.bankerTeam = G.winnerTeam;
+  G.roundNo++;
+  startRound();
+}
+
+function newGame() {
+  document.getElementById("overlay").classList.add("hidden");
+  G.levels = [CONFIG.LEVEL_START, CONFIG.LEVEL_START];
+  G.bankerTeam = Math.random() < 0.5 ? 0 : 1;
+  G.roundNo = 0;
+  G.lastResult = null;
+  G.gameOver = false;
+  startRound();
+}
+
+/* ==================================================================
+ * 6. 渲染与交互
+ * ================================================================== */
+
+function $(id) { return document.getElementById(id); }
+
+const SEAT_IDS = ["seat0", "seat1", "seat2", "seat3"];
+
+/** 创建一张牌的 DOM */
+function cardEl(card, extraClass) {
+  const d = document.createElement("div");
+  d.className = "card";
+  if (extraClass) d.className += " " + extraClass;
+
+  if (card.s === -1) {
+    d.className += " joker " + (card.r === 16 ? "red" : "black");
+    d.innerHTML = '<span class="rank">' + (card.r === 16 ? "大" : "小") + "</span>" +
+      '<span class="suit">王</span>';
+  } else {
+    d.className += SUIT_RED[card.s] ? " red" : " black";
+    d.setAttribute("data-suit", SUITS[card.s]);
+    d.innerHTML = '<span class="rank">' + rankText(card.r) + '</span>' +
+      '<span class="suit">' + SUITS[card.s] + "</span>";
+    if (card.r === G.curLevel) d.className += " levelcard";
+    if (isWild(card, G.curLevel)) d.className += " wildcard";
+  }
+  return d;
+}
+
+function renderTopbar() {
+  const mt = CONFIG.TEAM_OF[G.mySeat];
+  const b0 = $("badgeTeam0"), b1 = $("badgeTeam1");
+  b0.textContent = (mt === 0 ? "我方" : "对方") + " · 打 " + rankText(G.levels[0]);
+  b1.textContent = (mt === 1 ? "我方" : "对方") + " · 打 " + rankText(G.levels[1]);
+  b0.className = "badge" + (mt === 0 ? " myteam" : "");
+  b1.className = "badge" + (mt === 1 ? " myteam" : "");
+  $("badgeCur").textContent = "本局级牌 " + rankText(G.curLevel);
+  $("badgeCur").className = "badge cur";
+}
+
+/* ---- 视角映射：让本机玩家永远坐在屏幕下方 ----
+ * 座位号逆时针递增，所以「视图第 v 位」对应的真实座位 = (mySeat + v) % 4
+ */
+function seatAtView(v) { return (G.mySeat + v) % 4; }
+function viewOfSeat(s) { return (s - G.mySeat + 4) % 4; }
+
+function renderSeats() {
+  const myTeam = CONFIG.TEAM_OF[G.mySeat];
+  for (let v = 1; v <= 3; v++) {
+    const seat = seatAtView(v);
+    const el = $(SEAT_IDS[v]);
+    el.querySelector(".cnt").textContent = G.hands[seat].length + " 张";
+    el.querySelector(".lv").textContent = "打 " + rankText(G.levels[CONFIG.TEAM_OF[seat]]);
+    const tEl = el.querySelector(".team");
+    const isMate = (CONFIG.TEAM_OF[seat] === myTeam);
+    tEl.textContent = isMate ? "我方" : "对方";
+    tEl.className = "team " + (isMate ? "t0" : "t1");
+    el.classList.toggle("active", G.phase === "playing" && G.turn === seat);
+    // 出完后变暗
+    el.style.opacity = G.hands[seat].length === 0 ? "0.42" : "1";
+  }
+  $("seat0").classList.toggle("active", isMyTurn());
+}
+
+function renderHand() {
+  const el = $("myHand");
+  if (!el) return;
+  el.innerHTML = "";
+  const cards = sortHand(G.hands[G.mySeat], G.sortMode);
+  const n = cards.length;
+  if (!n) return;
+
+  const W = el.clientWidth || 900;
+  const CW = 58;
+  const maxStep = 42;
+  const step = n > 1 ? Math.min(maxStep, (W - CW - 40) / (n - 1)) : 0;
+  const totalW = (n - 1) * step + CW;
+  const startX = Math.max(8, (W - totalW) / 2);
+
+  for (let i = 0; i < n; i++) {
+    const c = cards[i];
+    const d = cardEl(c);
+    d.style.left = Math.round(startX + i * step) + "px";
+    const sel = G.selected.has(c.id);
+    d.style.zIndex = sel ? 300 + i : i;
+    if (sel) d.classList.add("selected");
+    (function (id) {
+      d.addEventListener("click", function () { toggleSelect(id); });
+    })(c.id);
+    el.appendChild(d);
+  }
+}
+
+function renderAll() {
+  renderTopbar();
+  renderSeats();
+  renderHand();
+}
+
+/** 座位在"本机视角"下的称呼（你/右家/对家/左家） */
+function seatLabel(seat) { return CONFIG.SEAT_NAMES[viewOfSeat(seat)]; }
+
+/** 队伍在"本机视角"下的称呼（我方/对方）—— 0/1 是绝对队伍号，视角不同叫法不同 */
+function teamLabel(team) {
+  return team === CONFIG.TEAM_OF[G.mySeat] ? "我方" : "对方";
+}
+
+/** 中央出牌区 */
+function showPlay(pi, play) {
+  const box = $("playCards");
+  const dirs = [[0, 150], [270, 0], [0, -150], [-270, 0]];
+  const d = dirs[viewOfSeat(pi)] || [0, 0];
+  box.style.setProperty("--fx", d[0] + "px");
+  box.style.setProperty("--fy", d[1] + "px");
+
+  box.innerHTML = "";
+  box.classList.remove("fly");
+  void box.offsetWidth;   // 强制回流以重启动画
+  box.classList.add("fly");
+
+  const cards = sortHand(play.cards, "rank");
+  for (let i = 0; i < cards.length; i++) {
+    const el = cardEl(cards[i], "mini");
+    el.style.zIndex = i;
+    box.appendChild(el);
+  }
+  $("playTypeLabel").textContent =
+    seatLabel(pi) + " · " + typeLabel(play.info) + " · " + cards.length + " 张";
+}
+
+function clearPlayArea() {
+  $("playCards").innerHTML = "";
+  $("playTypeLabel").textContent = G.trick && !G.trick.lastPlay ? "自由出牌" : "";
+}
+
+function showBubble(pi, text) {
+  const el = $(SEAT_IDS[viewOfSeat(pi)]);
+  const b = document.createElement("div");
+  b.className = "bubble";
+  b.textContent = text;
+  el.appendChild(b);
+  setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 1100);
+}
+
+let toastTimer = null;
+function toast(msg, dur, kind) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (kind === "info" ? " info" : "");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = ""; }, dur || 1700);
+}
+
+function shakeHand() {
+  const el = $("myHand");
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+  setTimeout(function () { el.classList.remove("shake"); }, 420);
+}
+
+/* ---------------- 回合倒计时 ---------------- */
+
+const TIMER_C = 2 * Math.PI * 22;   // 环形周长（r = 22）
+let _timerId = null;
+let _timerEndAt = 0;      // 本轮倒计时截止时间戳
+let _timerRemain = 0;     // 暂停时暂存的剩余毫秒
+
+/** 停止倒计时并隐藏 */
+function stopTurnTimer() {
+  if (_timerId !== null) { clearInterval(_timerId); _timerId = null; }
+  _timerRemain = 0;
+  const el = $("turnTimer");
+  if (el) {
+    el.classList.add("hidden");
+    el.classList.remove("warn");
+  }
+}
+
+/** 暂停（例如打开排行榜时），保留剩余时间 */
+function pauseTurnTimer() {
+  if (_timerId === null) return;
+  _timerRemain = Math.max(0, _timerEndAt - Date.now());
+  clearInterval(_timerId);
+  _timerId = null;
+}
+
+/** 从暂停处恢复 */
+function resumeTurnTimer() {
+  if (_timerId !== null) return;
+  if (G.phase !== "playing" || G.turn !== G.mySeat) return;
+  if (_timerRemain <= 0) return;
+  const left = _timerRemain;
+  _timerRemain = 0;
+  startTurnTimer(left);
+}
+
+/**
+ * 启动玩家回合倒计时。
+ * @param {number} [remainMs] 从指定剩余毫秒开始（用于暂停后恢复），默认整轮时长
+ * 环形进度 = 剩余时间占比；剩余 ≤ TURN_WARN 秒转红并闪烁。
+ */
+function startTurnTimer(remainMs) {
+  stopTurnTimer();
+  const el = $("turnTimer");
+  if (!el) return;
+
+  const total = CONFIG.TURN_SECONDS * 1000;
+  const remain = (typeof remainMs === "number" && remainMs > 0)
+    ? Math.min(remainMs, total) : total;
+
+  _timerEndAt = Date.now() + remain;
+
+  const fg = el.querySelector(".tk-fg");
+  const num = $("turnTimerNum");
+
+  el.classList.remove("hidden", "warn");
+  if (fg) fg.style.strokeDasharray = TIMER_C.toFixed(2);   // 与 TIMER_C 保持同步
+
+  function paint(left) {
+    const ratio = Math.max(0, Math.min(1, left / total));
+    // 负值偏移 → 缺口从 12 点方向顺时针张开，像时钟一样倒数
+    if (fg) fg.style.strokeDashoffset = (-(TIMER_C * (1 - ratio))).toFixed(1);
+    if (num) num.textContent = Math.ceil(left / 1000);
+    el.classList.toggle("warn", left <= CONFIG.TURN_WARN * 1000);
+  }
+
+  paint(remain);
+
+  _timerId = setInterval(function () {
+    const left = _timerEndAt - Date.now();
+    if (left <= 0) {
+      paint(0);
+      stopTurnTimer();
+      onTurnTimeout();
+      return;
+    }
+    paint(left);
+  }, 100);
+}
+
+/** 超时处理：优先打出已选好的合法牌，否则过牌，领出时自动出最小牌 */
+function onTurnTimeout() {
+  if (!isMyTurn()) return;
+  if (!CONFIG.AUTO_ON_TIMEOUT) {
+    toast("出牌超时", 1500);
+    return;
+  }
+  const me = G.mySeat;
+
+  /* 1) 已经选好了一手合法牌 → 直接出 */
+  const res = checkSelection();
+  if (res.ok) {
+    toast("超时，自动出牌", 1500);
+    sendOrPlay({ cards: res.cards, info: res.info });
+    return;
+  }
+
+  /* 2) 上家有牌 → 自动"不要" */
+  const prev = G.trick.lastPlay;
+  if (prev && prev.player !== me) {
+    toast("超时，自动过牌", 1500);
+    G.selected.clear();
+    renderHand();
+    sendOrPass();
+    return;
+  }
+
+  /* 3) 自己领出 → 自动出最小的一手 */
+  const best = aiLead(me, G.curLevel) || findBestPlay(G.hands[me], null, G.curLevel);
+  if (best) {
+    toast("超时，自动出牌", 1500);
+    sendOrPlay(best);
+  } else {
+    sendOrPass();
+  }
+}
+
+/* ---------------- 交互逻辑 ---------------- */
+
+function getSelectedCards() {
+  const hand = G.hands[G.mySeat];
+  const out = [];
+  for (let i = 0; i < hand.length; i++) {
+    if (G.selected.has(hand[i].id)) out.push(hand[i]);
+  }
+  return out;
+}
+
+function toggleSelect(id) {
+  if (!isMyTurn()) return;
+  if (G.selected.has(id)) G.selected.delete(id);
+  else G.selected.add(id);
+  renderHand();
+  updateControls();
+}
+
+/** 判断当前选择是否可出（返回 {ok, reason}） */
+function checkSelection() {
+  const sel = getSelectedCards();
+  if (!sel.length) return { ok: false, reason: "请先选择要出的牌", empty: true };
+  const info = getCardType(sel, G.curLevel);
+  if (!info) return { ok: false, reason: diagnose(sel, G.curLevel) };
+
+  const prev = G.trick.lastPlay;
+  if (prev && prev.player !== G.mySeat && !couldBeat(prev.info, info)) {
+    return { ok: false, reason: beatFailReason(prev.info, info), info: info };
+  }
+  return { ok: true, info: info, cards: sel };
+}
+
+/** 非法牌型的具体原因 */
+function diagnose(cards, level) {
+  const n = cards.length;
+  const wildN = cards.filter(function (c) { return isWild(c, level); }).length;
+  const rest = cards.filter(function (c) { return !isWild(c, level); });
+  const cnt = {};
+  for (let i = 0; i < rest.length; i++) cnt[rest[i].r] = (cnt[rest[i].r] || 0) + 1;
+  const kinds = Object.keys(cnt).length;
+
+  if (n > 8) return "最多只能出 8 张同点数的牌";
+  if (n === 2 && kinds === 2 && wildN === 0) return "对子需要两张相同点数";
+  if (n === 3 && kinds >= 2) return "三张需要三张相同点数";
+  if (n === 4) return "4 张牌只能组成炸弹（4 张同点数）";
+  if (n === 5) return "这 5 张无法组成 顺子 / 同花顺 / 三带二 / 炸弹";
+  if (n === 6) return "这 6 张无法组成 连对 / 钢板 / 炸弹";
+  if (n >= 7) return "这 " + n + " 张无法组成炸弹（需同点数）";
+  return "牌型不合法";
+}
+
+/** 压不过上家的具体原因 */
+function beatFailReason(prev, next) {
+  if (prev.bombLevel > 0 && next.bombLevel === 0) {
+    return "上家是" + typeLabel(prev) + "，只能用更大的炸弹或同花顺压";
+  }
+  if (prev.bombLevel > 0 && next.bombLevel > 0) {
+    if (next.bombLevel !== prev.bombLevel) {
+      return "炸弹不够大：" + typeLabel(next) + " 小于 " + typeLabel(prev);
+    }
+    return "炸弹点数不够大";
+  }
+  if (prev.type !== next.type) {
+    return "牌型不匹配：上家「" + typeLabel(prev) + "」，你出「" + typeLabel(next) + "」";
+  }
+  if (prev.size !== next.size) {
+    return "张数不匹配：上家 " + prev.size + " 张，你出 " + next.size + " 张";
+  }
+  return "点数不够大，压不过上家";
+}
+
+function updateControls() {
+  const myTurn = isMyTurn() && !NET.pending;
+  const res = checkSelection();
+
+  const btnPlay = $("btnPlay");
+  const canPlay = myTurn && res.ok;
+  btnPlay.classList.toggle("disabled", !canPlay);
+
+  const prev = G.trick && G.trick.lastPlay;
+  const canPass = myTurn && !!prev && prev.player !== G.mySeat;
+  $("btnPass").classList.toggle("disabled", !canPass);
+  $("btnHint").classList.toggle("disabled", !myTurn);
+  $("btnReset").classList.toggle("disabled", !myTurn || G.selected.size === 0);
+}
+
+/* ---------------- 按钮事件 ---------------- */
+
+function onPlayClick() {
+  if (!isMyTurn()) return;
+  const res = checkSelection();
+  if (!res.ok) {
+    shakeHand();
+    toast(res.reason, 1700);
+    return;
+  }
+  sendOrPlay({ cards: res.cards, info: res.info });
+}
+
+function onPassClick() {
+  if (!isMyTurn()) return;
+  const prev = G.trick.lastPlay;
+  if (!prev || prev.player === G.mySeat) return;
+  G.selected.clear();
+  renderHand();
+  sendOrPass();
+}
+
+function onHintClick() {
+  if (!isMyTurn()) return;
+  const me = G.mySeat;
+  const prev = G.trick.lastPlay;
+
+  // 领出时：按 AI 的"最小手数"思路给建议
+  if (!prev) {
+    const g = aiLead(me, G.curLevel);
+    if (!g) { toast("没有可出的牌", 1600); return; }
+    G.selected = new Set(g.cards.map(function (c) { return c.id; }));
+    renderHand();
+    updateControls();
+    return;
+  }
+
+  const best = findBestPlay(G.hands[me], prev.info, G.curLevel);
+  if (!best) {
+    toast("没有能压过上家的牌，建议「不要」", 1600);
+    return;
+  }
+  G.selected = new Set(best.cards.map(function (c) { return c.id; }));
+  renderHand();
+  updateControls();
+}
+
+function onResetClick() {
+  if (!isMyTurn()) return;
+  G.selected.clear();
+  renderHand();
+  updateControls();
+}
+
+function bindEvents() {
+  $("btnPlay").addEventListener("click", onPlayClick);
+  $("btnPass").addEventListener("click", onPassClick);
+  $("btnHint").addEventListener("click", onHintClick);
+  $("btnReset").addEventListener("click", onResetClick);
+
+  $("btnSortRank").addEventListener("click", function () {
+    G.sortMode = "rank";
+    G.hands[G.mySeat] = sortHand(G.hands[G.mySeat], "rank");
+    renderHand();
+  });
+  $("btnSortSuit").addEventListener("click", function () {
+    G.sortMode = "suit";
+    G.hands[G.mySeat] = sortHand(G.hands[G.mySeat], "suit");
+    renderHand();
+  });
+
+  window.addEventListener("resize", function () { renderHand(); });
+
+  /* 排行榜 */
+  $("btnRank").addEventListener("click", showRankPanel);
+  $("btnRankClose").addEventListener("click", hideRankPanel);
+  $("rankPanel").addEventListener("click", function (e) {
+    if (e.target === $("rankPanel")) hideRankPanel();   // 点遮罩关闭
+  });
+
+  /* 重置战绩：二次确认（不用 confirm，避免被内嵌环境拦截） */
+  let resetArmed = false, resetTimer = null;
+  $("btnRankReset").addEventListener("click", function () {
+    const btn = $("btnRankReset");
+    if (!resetArmed) {
+      resetArmed = true;
+      btn.textContent = "再点一次确认";
+      btn.classList.add("armed");
+      resetTimer = setTimeout(function () {
+        resetArmed = false;
+        btn.textContent = "重置战绩";
+        btn.classList.remove("armed");
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.textContent = "重置战绩";
+    btn.classList.remove("armed");
+
+    const fresh = defaultProfile();
+    PROFILE.players = fresh.players;
+    PROFILE.history = [];
+    saveProfile();
+    renderMyRankChip();
+    renderRankPanel();
+    toast("战绩已重置", 1500, "info");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;   // 输入房间号时不要触发快捷键
+    if (e.key === "Enter") onPlayClick();
+    if (e.key === " ") { e.preventDefault(); onPassClick(); }
+    if (e.key === "Escape") hideRankPanel();
+  });
+}
+
+/* ---------------- 模式选择 / 联机大厅 ---------------- */
+
+/** 单人模式：本机坐 0 号位，其余三家 AI */
+function startSoloGame() {
+  leaveRoom(true);
+  NET.role = "solo";
+  G.mode = "solo";
+  G.mySeat = 0;
+  G.seatKind = ["human", "ai", "ai", "ai"];
+  showApp();
+  G.levels = [CONFIG.LEVEL_START, CONFIG.LEVEL_START];
+  G.bankerTeam = Math.random() < 0.5 ? 0 : 1;
+  G.roundNo = 0;
+  G.lastResult = null;
+  G.gameOver = false;
+  newGame();
+}
+
+function bindLobbyEvents() {
+  /* 难度选择：点按钮只切难度，不直接开局 */
+  const dr = $("diffRow");
+  if (dr) {
+    dr.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const b = e.target.closest ? e.target.closest("button[data-diff]") : null;
+      if (!b) return;
+      G.difficulty = b.getAttribute("data-diff");
+      const all = dr.querySelectorAll("button");
+      for (let i = 0; i < all.length; i++) all[i].classList.toggle("on", all[i] === b);
+    });
+  }
+
+  $("modeSolo").addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("#diffRow")) return;
+    startSoloGame();
+  });
+
+  $("modeOnline").addEventListener("click", function () {
+    showLobby();
+    showLobbyHome();
+  });
+
+  $("btnCreateRoom").addEventListener("click", createRoom);
+
+  $("btnJoinRoom").addEventListener("click", function () {
+    joinRoom($("roomInput").value.trim());
+  });
+  $("roomInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); joinRoom($("roomInput").value.trim()); }
+  });
+
+  $("btnStartOnline").addEventListener("click", hostStartGame);
+  $("btnLeaveRoom").addEventListener("click", function () { leaveRoom(false); });
+  $("btnBackStart").addEventListener("click", function () { leaveRoom(false); });
+}
+
+/* ---------------- 结算面板 ---------------- */
+
+function showSettlement(order, wt, inc, before, after, win, deltas) {
+  deltas = deltas || [0, 0, 0, 0];
+  const myTeam = CONFIG.TEAM_OF[G.mySeat];
+  const rankNames = ["头游", "二游", "三游", "末游"];
+  let rows = "";
+  for (let i = 0; i < order.length; i++) {
+    const p = order[i];
+    const tm = CONFIG.TEAM_OF[p];
+    const isWin = (tm === wt);
+    const d = deltas[p] || 0;
+    const dTxt = (G.mode === "solo")
+      ? ((d > 0 ? "+" : "") + d)
+      : "";
+    rows += '<div class="srow ' + (isWin ? "win" : "lose") + '">' +
+      '<span class="rk">' + rankNames[i] + "</span>" +
+      '<span class="nm">' + seatLabel(p) + "</span>" +
+      '<span class="tm">' + (tm === myTeam ? "我方" : "对方") + "</span>" +
+      '<span class="dv ' + (d > 0 ? "up" : "down") + '">' + dTxt + "</span>" +
+      "</div>";
+  }
+
+  let upText;
+  if (inc === CONFIG.UPGRADE_DOUBLE_DOWN) upText = "头游与二游同队 · <b>双下</b>，升 <b>3</b> 级";
+  else if (inc === CONFIG.UPGRADE_MID) upText = "头游与三游同队，升 <b>2</b> 级";
+  else upText = "头游与末游同队，升 <b>1</b> 级";
+
+  const lvLine = win
+    ? "<b>" + teamLabel(wt) + "</b> 过 A，本局胜利！"
+    : "<b>" + teamLabel(wt) + "</b> " + rankText(before) + " → " + rankText(after) +
+      "　｜　" + teamLabel(1 - wt) + " " + rankText(G.levels[1 - wt]) + "（不变）";
+
+  /* 我的段位变化（仅单人模式计分） */
+  let rankLine = "";
+  if (G.mode === "solo" && PROFILE.players) {
+    const me = PROFILE.players[G.mySeat] || PROFILE.players[0];
+    const myTier = tierOf(me.rating);
+    const dMe = deltas[G.mySeat] || 0;
+    rankLine = '<div class="rank-line">我的段位　<b style="color:' + myTier.color + '">' +
+      myTier.name + "</b>　积分 " + me.rating +
+      '　<span class="' + (dMe > 0 ? "up" : "down") + '">(' +
+      (dMe > 0 ? "+" : "") + dMe + ")</span></div>";
+  }
+
+  const title = win ? "过 A 胜利" : "本局结算";
+  const isGuest = (G.mode === "online" && NET.role === "guest");
+  const btn = win ? "重新开始" : "下一局";
+
+  const onlineBtn = (G.mode === "online")
+    ? '<button class="ghost" id="btnBackRoom">返回房间</button>'
+    : '<button class="ghost" id="btnSeeRank">排行榜</button>';
+
+  const mainBtn = isGuest
+    ? '<button class="primary disabled" id="btnNext">等待房主开始下一局</button>'
+    : '<button class="primary" id="btnNext">' + btn + "</button>";
+
+  $("overlay").innerHTML =
+    '<div class="panel">' +
+      "<h2>" + title + "</h2>" +
+      '<div class="sub">第 ' + (G.roundNo + 1) + " 局 · 级牌 " + rankText(G.curLevel) +
+        (G.mode === "online" ? " · 联机对战" : "") + "</div>" +
+      rows +
+      '<div class="upgrade">' + upText + "<br>" + lvLine + "</div>" +
+      rankLine +
+      '<div class="actions">' +
+        mainBtn +
+        onlineBtn +
+      "</div>" +
+    "</div>";
+  $("overlay").classList.remove("hidden");
+  $("btnNext").addEventListener("click", nextRound);
+  if (G.mode === "online") {
+    $("btnBackRoom").addEventListener("click", backToLobby);
+  } else {
+    $("btnSeeRank").addEventListener("click", showRankPanel);
+  }
+}
+
+/* ==================================================================
+ * 6b. 联机对战 —— 传输层 / 房间 / 状态同步
+ * ==================================================================
+ *
+ *  设计要点
+ *  --------
+ *  1. 房主（host）是唯一裁判：只有它跑完整游戏逻辑（发牌、轮转、AI、结算），
+ *     其他玩家（guest）只负责渲染 + 上报自己的动作，天然避免状态分叉。
+ *  2. 传输层与游戏逻辑解耦，内置两个驱动：
+ *       local —— localStorage + storage 事件轮询，同一台电脑上多个标签页/窗口
+ *                互通。双击 index.html 就能玩，不需要任何服务端。
+ *       ws    —— 原生 WebSocket，配合同目录的 ws-server.js 可跨设备/局域网联机。
+ *  3. 消息信封统一为 { room, from, to?, t, ... }，中继端只按房间号盲转发，
+ *     不参与任何游戏判定；换传输方式不需要改协议。
+ */
+const NET = {
+  role: "solo",      // solo | host | guest
+  driver: "",        // "local" | "ws"
+  conn: null,        // 传输对象 { send, close }
+  room: "",
+  clientId: "",
+  hostId: "",
+  mySeat: -1,
+  seats: [],         // [{ kind:"human"|"ai", id, name }]
+  started: false,
+  stateSeq: 0,       // 客机：已应用的状态版本
+  evSeq: 0,          // 客机：已播放的动画事件版本
+  pending: false,    // 客机：动作已发出、等房主回执
+  _joinTimer: null,
+  _pendingTimer: null
+};
+
+/* ---------------- 驱动 A：localStorage 广播（同机多开，零部署） ----------------
+ * 一个房间对应一个 localStorage 键，键里存最近 40 条消息的环形队列。
+ * 送：读 → 追加 → 写回；收：storage 事件 + 100ms 轮询，按自增 id 去重。
+ * storage 事件在写端自身不会触发，所以天然不会收到自己的消息。
+ */
+function createLocalTransport(roomCode, onMessage) {
+  const key = "guandan_net_" + roomCode;
+  let lastId = 0;
+  let primed = false;
+
+  function readBox() {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return { seq: 0, list: [] };
+      const b = JSON.parse(raw);
+      if (!b || !Array.isArray(b.list)) return { seq: 0, list: [] };
+      return b;
+    } catch (e) { return { seq: 0, list: [] }; }
+  }
+
+  function flush() {
+    const box = readBox();
+    if (!primed) {
+      /* 首次读取：把已经存在的老消息全部跳过，只处理此后的新消息 */
+      primed = true;
+      for (let i = 0; i < box.list.length; i++) {
+        if (box.list[i] && box.list[i].id > lastId) lastId = box.list[i].id;
+      }
+      return;
+    }
+    for (let i = 0; i < box.list.length; i++) {
+      const m = box.list[i];
+      if (!m || !m.id || m.id <= lastId) continue;
+      lastId = m.id;
+      if (m.from === NET.clientId) continue;
+      onMessage(m);
+    }
+  }
+
+  function push(msg) {
+    const box = readBox();
+    const id = (box.seq || 0) + 1;
+    msg.id = id;
+    box.list.push(msg);
+    if (box.list.length > 40) box.list = box.list.slice(-40);
+    box.seq = id;
+    try { localStorage.setItem(key, JSON.stringify(box)); } catch (e) {}
+  }
+
+  const onStorage = function (e) { if (e.key === key) flush(); };
+  window.addEventListener("storage", onStorage);
+  const tick = setInterval(flush, 100);
+  flush();                       // 先占位，避免把历史脏消息当成新消息
+
+  return {
+    send: push,
+    close: function () {
+      window.removeEventListener("storage", onStorage);
+      clearInterval(tick);
+    }
+  };
+}
+
+/* ---------------- 驱动 B：WebSocket（配合 ws-server.js） ---------------- */
+function createWsTransport(url, onMessage) {
+  const sock = new WebSocket(url);
+  const queue = [];
+  let open = false;
+
+  sock.onopen = function () {
+    open = true;
+    while (queue.length) sock.send(queue.shift());
+    setLobbyHint("已连接到 " + url);
+  };
+  sock.onmessage = function (ev) {
+    let m = null;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (!m || m.from === NET.clientId) return;
+    onMessage(m);
+  };
+  sock.onerror = function () { toast("联机服务器连接失败", 2200); };
+  sock.onclose = function () {
+    open = false;
+    if (NET.role === "guest" || NET.role === "host") {
+      if (NET.conn) toast("与服务器的连接已断开", 2200);
+    }
+  };
+
+  return {
+    send: function (msg) {
+      const s = JSON.stringify(msg);
+      if (open) sock.send(s); else queue.push(s);
+    },
+    close: function () { try { sock.close(); } catch (e) {} }
+  };
+}
+
+/* ---------------- 收发 ---------------- */
+
+function netSend(msg) {
+  if (!NET.conn) return;
+  msg.room = NET.room;
+  msg.from = NET.clientId;
+  NET.conn.send(msg);
+}
+
+function netSendTo(to, msg) {
+  msg.to = to;
+  netSend(msg);
+}
+
+/** 房主 → 全体客机 */
+function broadcast(msg) {
+  if (NET.role !== "host") return;
+  netSend(msg);
+}
+
+/** 客机座位号 */
+function seatOfClient(id) {
+  for (let i = 0; i < NET.seats.length; i++) {
+    if (NET.seats[i].id && NET.seats[i].id === id) return i;
+  }
+  return -1;
+}
+
+/* ---------------- 出牌 / 不要：单人直接执行，客机上报房主 ---------------- */
+
+function sendOrPlay(play) {
+  if (G.mode === "online" && NET.role === "guest") {
+    netSend({ t: "action", k: "play", ids: play.cards.map(function (c) { return c.id; }) });
+    armPending();
+    stopTurnTimer();
+    return;
+  }
+  doPlay(G.mySeat, play);
+}
+
+function sendOrPass() {
+  if (G.mode === "online" && NET.role === "guest") {
+    netSend({ t: "action", k: "pass" });
+    armPending();
+    stopTurnTimer();
+    return;
+  }
+  doPass(G.mySeat);
+}
+
+/** 客机动作发出后锁定按钮，最多锁 3 秒（防止房主静默丢弃请求时卡死） */
+function armPending() {
+  NET.pending = true;
+  updateControls();
+  if (NET._pendingTimer) clearTimeout(NET._pendingTimer);
+  NET._pendingTimer = setTimeout(function () {
+    NET.pending = false;
+    updateControls();
+  }, 3000);
+}
+
+/* ---------------- 房主：状态打包与广播 ---------------- */
+
+function buildStateFor(view) {
+  const counts = [0, 0, 0, 0];
+  for (let i = 0; i < 4; i++) counts[i] = G.hands[i].length;
+  const sc = function (c) { return { id: c.id, r: c.r, s: c.s }; };
+  return {
+    v: ++NET.stateSeq,
+    view: view,
+    levels: G.levels.slice(),
+    curLevel: G.curLevel,
+    bankerTeam: G.bankerTeam,
+    roundNo: G.roundNo,
+    turn: G.turn,
+    phase: G.phase,
+    outOrder: G.outOrder.slice(),
+    gameOver: G.gameOver,
+    winnerTeam: G.winnerTeam || 0,
+    myHand: G.hands[view].map(sc),
+    counts: counts,
+    trick: G.trick ? {
+      leader: G.trick.leader,
+      lastPlay: G.trick.lastPlay ? {
+        player: G.trick.lastPlay.player,
+        info: G.trick.lastPlay.info,
+        cards: G.trick.lastPlay.cards.map(sc)
+      } : null,
+      passers: Array.from(G.trick.passers)
+    } : null,
+    seatKind: G.seatKind.slice(),
+    evSeq: G.evSeq,
+    ev: G.ev
+  };
+}
+
+/** 把最新状态逐个推给客机（每人一份，只含自己的手牌） */
+function broadcastState() {
+  if (G.mode !== "online" || NET.role !== "host") return;
+  for (let i = 0; i < NET.seats.length; i++) {
+    const s = NET.seats[i];
+    if (!s || s.kind !== "human" || !s.id || s.id === NET.clientId) continue;
+    netSendTo(s.id, { t: "state", s: buildStateFor(i) });
+  }
+}
+
+/* ---------------- 客机：应用状态 ---------------- */
+
+function applyState(st) {
+  if (NET.role !== "guest" || !st) return;
+  if (st.v <= NET.stateSeq) return;      // 乱序/重复包直接丢弃
+  NET.stateSeq = st.v;
+  NET.pending = false;
+  if (NET._pendingTimer) { clearTimeout(NET._pendingTimer); NET._pendingTimer = null; }
+
+  G.mode = "online";
+  G.mySeat = st.view;
+  G.levels = st.levels.slice();
+  G.curLevel = st.curLevel;
+  G.bankerTeam = st.bankerTeam;
+  G.roundNo = st.roundNo;
+  G.turn = st.turn;
+  G.phase = st.phase;
+  G.outOrder = st.outOrder.slice();
+  G.gameOver = st.gameOver;
+  G.winnerTeam = st.winnerTeam;
+  G.seatKind = st.seatKind.slice();
+
+  /* 自己的座位放真实手牌，其它座位只放占位牌（渲染层只用 .length） */
+  const hands = [[], [], [], []];
+  for (let i = 0; i < 4; i++) {
+    if (i === st.view) {
+      hands[i] = st.myHand.map(function (c) { return { id: c.id, r: c.r, s: c.s }; });
+    } else {
+      for (let k = 0; k < st.counts[i]; k++) {
+        hands[i].push({ id: -(i * 100 + k + 1), r: 2, s: -1, hidden: true });
+      }
+    }
+  }
+  G.hands = hands;
+
+  G.trick = st.trick ? {
+    leader: st.trick.leader,
+    lastPlay: st.trick.lastPlay ? {
+      player: st.trick.lastPlay.player,
+      info: st.trick.lastPlay.info,
+      cards: st.trick.lastPlay.cards.map(function (c) { return { id: c.id, r: c.r, s: c.s }; })
+    } : null,
+    passers: new Set(st.trick.passers)
+  } : null;
+
+  /* 已经打出去的牌从选中集合里剔掉 */
+  const mine = G.hands[G.mySeat];
+  const keep = [];
+  G.selected.forEach(function (id) {
+    for (let i = 0; i < mine.length; i++) if (mine[i].id === id) { keep.push(id); break; }
+  });
+  G.selected = new Set(keep);
+
+  if ($("app").classList.contains("hidden")) showApp();
+  if (st.phase === "playing") $("overlay").classList.add("hidden");
+
+  renderAll();
+  updateControls();
+
+  if (st.phase === "playing" && st.turn === G.mySeat) {
+    if (_timerId === null) startTurnTimer();
+  } else {
+    stopTurnTimer();
+  }
+
+  if (st.evSeq > NET.evSeq) {
+    NET.evSeq = st.evSeq;
+    playEvent(st.ev);
+  }
+}
+
+/** 客机补放房主侧发生过的动画 */
+function playEvent(ev) {
+  if (!ev) return;
+  if (ev.k === "deal") {
+    clearPlayArea();
+    if (ev.msgs && ev.msgs.length) toast(ev.msgs.join("；"), 2800, "info");
+  } else if (ev.k === "play") {
+    showPlay(ev.p, { cards: ev.cards, info: ev.info });
+  } else if (ev.k === "pass") {
+    showBubble(ev.p, "不要");
+  } else if (ev.k === "clear") {
+    clearPlayArea();
+  }
+}
+
+/** 客机：房主下发的结算 */
+function onSettle(msg) {
+  stopTurnTimer();
+  G.phase = "over";
+  G.levels = msg.levels.slice();
+  G.outOrder = msg.order.slice();
+  G.lastResult = msg.order.slice();
+  G.gameOver = msg.win;
+  G.winnerTeam = msg.wt;
+  G.stateSeq++;
+  renderAll();
+  updateControls();
+  showSettlement(msg.order, msg.wt, msg.inc, msg.before, msg.after, msg.win, [0, 0, 0, 0]);
+}
+
+/* ---------------- 房主：处理客机动作 ---------------- */
+
+function onGuestAction(msg) {
+  if (NET.role !== "host" || G.mode !== "online") return;
+  const seat = seatOfClient(msg.from);
+  if (seat < 0 || G.turn !== seat || G.phase !== "playing") return;
+
+  if (msg.k === "play") {
+    const ids = msg.ids || [];
+    if (!ids.length) return;
+    const cards = [];
+    for (let i = 0; i < ids.length; i++) {
+      let hit = null;
+      for (let j = 0; j < G.hands[seat].length; j++) {
+        if (G.hands[seat][j].id === ids[i]) { hit = G.hands[seat][j]; break; }
+      }
+      if (!hit) return;                 // 手牌里没有 → 非法请求，忽略
+      cards.push(hit);
+    }
+    const info = getCardType(cards, G.curLevel);
+    if (!info) return;
+    const prev = G.trick && G.trick.lastPlay;
+    if (prev && prev.player !== seat && !couldBeat(prev.info, info)) return;
+    doPlay(seat, { cards: cards, info: info });
+  } else {
+    doPass(seat);
+  }
+}
+
+/* ---------------- 房间：创建 / 加入 / 离开 ---------------- */
+
+function newClientId() {
+  return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function genRoomCode() {
+  for (let t = 0; t < 60; t++) {
+    const c = String(1000 + Math.floor(Math.random() * 9000));
+    let used = false;
+    try { used = !!localStorage.getItem("guandan_net_" + c); } catch (e) {}
+    if (!used) return c;
+  }
+  return String(1000 + Math.floor(Math.random() * 9000));
+}
+
+function startTransport() {
+  NET.clientId = newClientId();
+  NET.hostId = "";
+  NET.mySeat = -1;
+  NET.stateSeq = 0;
+  NET.evSeq = 0;
+  NET.started = false;
+  NET.pending = false;
+
+  const urlEl = $("wsUrl");
+  const url = urlEl ? urlEl.value.trim() : "";
+  if (url) {
+    NET.driver = "ws";
+    setLobbyHint("正在连接 " + url + " …");
+    NET.conn = createWsTransport(url, onNetMessage);
+  } else {
+    NET.driver = "local";
+    NET.conn = createLocalTransport(NET.room, onNetMessage);
+  }
+}
+
+function createRoom() {
+  leaveRoom(true);                     // 先清干净旧连接
+  NET.role = "host";
+  NET.room = genRoomCode();
+  NET.seats = [
+    { kind: "human", id: NET.clientId, name: "房主" },
+    { kind: "ai", id: "", name: "电脑 AI" },
+    { kind: "ai", id: "", name: "电脑 AI" },
+    { kind: "ai", id: "", name: "电脑 AI" }
+  ];
+  syncSeatKinds();
+  startTransport();
+  showLobbyRoom();
+  broadcastRoom();
+}
+
+function joinRoom(code) {
+  if (!/^\d{4}$/.test(code)) { toast("请输入 4 位数字房间号", 1800); return; }
+  leaveRoom(true);
+  NET.role = "guest";
+  NET.room = code;
+  NET.seats = [];
+  startTransport();
+  showLobbyRoom();
+  setLobbyHint("正在寻找房间 " + code + " …");
+  netSend({ t: "join", name: "玩家" });
+
+  NET._joinTimer = setTimeout(function () {
+    NET._joinTimer = null;
+    if (NET.hostId) return;
+    toast("没有找到房间 " + code + "，请确认房主已创建", 2600);
+    leaveRoom(true);
+  }, 2500);
+}
+
+function leaveRoom(silent) {
+  if (NET.conn) {
+    if (NET.role === "host") netSend({ t: "hostleft" });
+    else if (NET.role === "guest") netSend({ t: "leave" });
+    NET.conn.close();
+    NET.conn = null;
+  }
+  if (NET._joinTimer) { clearTimeout(NET._joinTimer); NET._joinTimer = null; }
+  if (NET._pendingTimer) { clearTimeout(NET._pendingTimer); NET._pendingTimer = null; }
+  if (NET.role === "host" && NET.driver === "local" && NET.room) {
+    /* 延后 3 秒再清空房间信箱，保证客机有时间收到上面那条 hostleft */
+    const _k = "guandan_net_" + NET.room;
+    setTimeout(function () {
+      try { localStorage.removeItem(_k); } catch (e) {}
+    }, 3000);
+  }
+
+  NET.role = "solo";
+  NET.room = "";
+  NET.hostId = "";
+  NET.mySeat = -1;
+  NET.seats = [];
+  NET.started = false;
+  NET.pending = false;
+  G.mode = "solo";
+  G.turnSeq = 999999;        // 作废所有在途的回合回调（AI 思考、远端超时）
+  stopTurnTimer();
+  if (!silent) { showStartScreen(); toast("已离开房间", 1400, "info"); }
+}
+
+/** 把房间座位表映射成 G.seatKind */
+function syncSeatKinds() {
+  const kinds = ["ai", "ai", "ai", "ai"];
+  for (let i = 0; i < 4; i++) {
+    if (NET.seats[i] && NET.seats[i].kind === "human") kinds[i] = "human";
+  }
+  G.seatKind = kinds;
+}
+
+function broadcastRoom() {
+  if (NET.role !== "host") return;
+  netSend({
+    t: "room",
+    seats: NET.seats,
+    hostId: NET.clientId,
+    started: NET.started
+  });
+  renderLobbySeats();
+}
+
+function onGuestJoin(msg) {
+  if (seatOfClient(msg.from) >= 0) { broadcastRoom(); return; }   // 已在房内，重发座位表
+  if (NET.started) {
+    netSendTo(msg.from, { t: "deny", reason: "这局已经开始，等这局结束再加入" });
+    return;
+  }
+  let seat = -1;
+  for (let i = 1; i < 4; i++) {
+    if (NET.seats[i].kind === "ai") { seat = i; break; }
+  }
+  if (seat < 0) {
+    netSendTo(msg.from, { t: "deny", reason: "房间已满（最多 4 人）" });
+    return;
+  }
+  NET.seats[seat] = { kind: "human", id: msg.from, name: msg.name || "玩家" };
+  syncSeatKinds();
+  broadcastRoom();
+  toast("有玩家加入了房间", 1600, "info");
+}
+
+function onGuestLeave(msg) {
+  const seat = seatOfClient(msg.from);
+  if (seat < 0) return;
+  NET.seats[seat] = { kind: "ai", id: "", name: "电脑 AI" };
+  syncSeatKinds();
+  broadcastRoom();
+  toast("有玩家离开了房间", 1600, "info");
+}
+
+function onRoomInfo(msg) {
+  if (NET._joinTimer) { clearTimeout(NET._joinTimer); NET._joinTimer = null; }
+  NET.hostId = msg.hostId;
+  NET.seats = msg.seats || [];
+  NET.started = !!msg.started;
+  NET.mySeat = seatOfClient(NET.clientId);
+  renderLobbySeats();
+}
+
+/* ---------------- 消息路由 ---------------- */
+
+function onNetMessage(msg) {
+  if (!msg || msg.from === NET.clientId) return;
+  if (msg.to && msg.to !== NET.clientId) return;
+  if (msg.room && msg.room !== NET.room) return;
+
+  switch (msg.t) {
+    case "join":
+      if (NET.role === "host") onGuestJoin(msg);
+      break;
+    case "leave":
+      if (NET.role === "host") onGuestLeave(msg);
+      break;
+    case "room":
+      if (NET.role === "guest") onRoomInfo(msg);
+      break;
+    case "deny":
+      if (NET.role === "guest") {
+        toast(msg.reason || "无法加入房间", 2400);
+        leaveRoom(true);
+        showStartScreen();
+      }
+      break;
+    case "start":
+      if (NET.role === "guest") { NET.started = true; showApp(); updateControls(); }
+      break;
+    case "state":
+      if (NET.role === "guest") applyState(msg.s);
+      break;
+    case "settle":
+      if (NET.role === "guest") onSettle(msg);
+      break;
+    case "action":
+      if (NET.role === "host") onGuestAction(msg);
+      break;
+    case "hostleft":
+      if (NET.role === "guest") {
+        toast("房主已离开，房间解散", 2400);
+        leaveRoom(true);
+        showStartScreen();
+      }
+      break;
+  }
+}
+
+/* ---------------- 房主开局 ---------------- */
+
+function hostStartGame() {
+  if (NET.role !== "host") return;
+  if (!NET.room) return;
+  NET.started = true;
+  syncSeatKinds();
+  G.mode = "online";
+  G.mySeat = 0;
+  G.difficulty = "normal";
+  broadcastRoom();
+  netSend({ t: "start" });
+  showApp();
+  if (G.phase === "playing" || G.phase === "over") {
+    startRound();          // 接着上一局的级数继续
+  } else {
+    G.levels = [CONFIG.LEVEL_START, CONFIG.LEVEL_START];
+    G.bankerTeam = Math.random() < 0.5 ? 0 : 1;
+    G.roundNo = 0;
+    G.lastResult = null;
+    G.gameOver = false;
+    newGame();
+  }
+}
+
+/* ---------------- 界面切换 ---------------- */
+
+function showStartScreen() {
+  $("startScreen").classList.remove("hidden");
+  $("lobbyScreen").classList.add("hidden");
+  $("app").classList.add("hidden");
+  $("overlay").classList.add("hidden");
+}
+
+function showLobby() {
+  $("startScreen").classList.add("hidden");
+  $("lobbyScreen").classList.remove("hidden");
+  $("app").classList.add("hidden");
+}
+
+function showApp() {
+  $("startScreen").classList.add("hidden");
+  $("lobbyScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+}
+
+function showLobbyHome() {
+  $("lobbyRoom").classList.add("hidden");
+  $("lobbyHome").classList.remove("hidden");
+  $("btnLeaveRoom").classList.add("hidden");     // 还没进房间，不需要"离开房间"
+}
+
+function showLobbyRoom() {
+  $("lobbyHome").classList.add("hidden");
+  $("lobbyRoom").classList.remove("hidden");
+  $("btnLeaveRoom").classList.remove("hidden");
+  $("roomCodeText").textContent = NET.room || "----";
+  renderLobbySeats();
+}
+
+function setLobbyHint(txt) {
+  const el = $("lobbyHint");
+  if (el) el.textContent = txt;
+}
+
+function renderLobbySeats() {
+  const box = $("lobbySeats");
+  if (!box) return;
+  const POS = ["座位 1 · 我方", "座位 2 · 对方", "座位 3 · 我方", "座位 4 · 对方"];
+  box.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const s = NET.seats[i] || { kind: "ai", id: "", name: "电脑 AI" };
+    const isHuman = s.kind === "human";
+    const mine = isHuman && s.id === NET.clientId;
+    const d = document.createElement("div");
+    d.className = "lseat" + (isHuman ? "" : " ai") + (mine ? " me" : "");
+    let nm;
+    if (!isHuman) nm = "电脑 AI（托管）";
+    else if (mine) nm = NET.role === "host" ? "房主（你）" : "你";
+    else nm = i === 0 ? "房主" : "玩家";
+    d.innerHTML = '<span class="lseat-pos">' + POS[i] + "</span>" +
+      '<span class="lseat-name">' + nm + "</span>" +
+      '<span class="lseat-team">' + (isHuman ? "真人" : "空位") + "</span>";
+    box.appendChild(d);
+  }
+  const btn = $("btnStartOnline");
+  if (btn) btn.classList.toggle("hidden", NET.role !== "host");
+  if (NET.role === "host") {
+    const n = NET.seats.filter(function (s) { return s.kind === "human"; }).length;
+    setLobbyHint("把房间号告诉好友即可加入（当前 " + n + " 人）。空位由 AI 补上，2 人也能开局。");
+  } else if (NET.hostId) {
+    setLobbyHint("已进入房间，等待房主开始游戏…");
+  }
+}
+
+/* 结算面板上的「返回房间」 */
+function backToLobby() {
+  $("overlay").classList.add("hidden");
+  if (NET.role === "host") {
+    NET.started = false;
+    broadcastRoom();
+    showLobbyRoom();
+    showLobby();
+  } else if (NET.role === "guest") {
+    showLobby();
+    showLobbyRoom();
+    setLobbyHint("等待房主开始下一局…");
+  } else {
+    showStartScreen();
+  }
+}
+
+/* ==================================================================
+ * 7. selfTest —— 规则自测
+ * ================================================================== */
+function selfTest() {
+  const results = [];
+
+  function run(name, expect, actual) {
+    const pass = (expect === actual);
+    results.push({ name: name, expect: expect, actual: actual, pass: pass });
+    console.log((pass ? "✅ PASS" : "❌ FAIL") + "  " + name +
+      "   期望=" + expect + " 实际=" + actual);
+  }
+
+  console.log("========== 掼蛋规则自测开始 ==========");
+
+  /* --- 用例 1：4 张 5 压 3 张 K（炸弹压三张） --- */
+  {
+    const lv = 2;   // 打 2，5 不是级牌
+    const four5 = [mk(5, 0), mk(5, 1), mk(5, 2), mk(5, 3)];
+    const threeK = [mk(13, 0), mk(13, 1), mk(13, 2)];
+    const a = getCardType(four5, lv), b = getCardType(threeK, lv);
+    run("1) 4 张 5（炸弹）压 3 张 K", true, couldBeat(b, a));
+  }
+
+  /* --- 用例 2：同花顺 6-7-8-9-10 压 5 张炸弹 --- */
+  {
+    const lv = 2;
+    const sf = [mk(6, 0), mk(7, 0), mk(8, 0), mk(9, 0), mk(10, 0)];
+    const bomb5 = [mk(3, 0), mk(3, 1), mk(3, 2), mk(3, 3), mk(3, 0)];
+    const a = getCardType(sf, lv), b = getCardType(bomb5, lv);
+    console.log("   同花顺识别 =", a && typeLabel(a), "｜5炸识别 =", b && typeLabel(b));
+    run("2) 同花顺 6-7-8-9-10 压 5 张炸弹", true, couldBeat(b, a));
+  }
+
+  /* --- 用例 3：5 张炸弹压不过同花顺 --- */
+  {
+    const lv = 2;
+    const sf = [mk(6, 0), mk(7, 0), mk(8, 0), mk(9, 0), mk(10, 0)];
+    const bomb5 = [mk(3, 0), mk(3, 1), mk(3, 2), mk(3, 3), mk(3, 0)];
+    const a = getCardType(sf, lv), b = getCardType(bomb5, lv);
+    run("3) 5 张炸弹压不过同花顺", false, couldBeat(a, b));
+  }
+
+  /* --- 用例 4：红桃级牌 + 3 张 8 组成 4 张 8 的炸弹 --- */
+  {
+    const lv = 5;   // 打 5，♥5 为逢人配
+    const cards = [mk(5, 1), mk(8, 0), mk(8, 2), mk(8, 3)];
+    const t = getCardType(cards, lv);
+    console.log("   识别结果 =", t && (t.type + " size=" + t.size + " power=" + t.power));
+    run("4) ♥5(逢人配) + 3 张 8 组成 4 张 8 炸弹",
+      true, !!(t && t.type === "BOMB" && t.size === 4 && t.power === 8));
+  }
+
+  /* --- 用例 5：34567 压不过 45678 --- */
+  {
+    const lv = 2;
+    const s1 = [mk(3, 0), mk(4, 1), mk(5, 2), mk(6, 3), mk(7, 0)];
+    const s2 = [mk(4, 0), mk(5, 1), mk(6, 2), mk(7, 3), mk(8, 0)];
+    const a = getCardType(s1, lv), b = getCardType(s2, lv);
+    console.log("   34567 =", a && typeLabel(a) + " p" + a.power,
+      "｜45678 =", b && typeLabel(b) + " p" + b.power);
+    run("5) 34567 压不过 45678", false, couldBeat(b, a));
+  }
+
+  /* --- 附加用例 --- */
+  {
+    const lv = 2;
+    // 四大天王
+    const kb = [mk(16, -1), mk(16, -1), mk(15, -1), mk(15, -1)];
+    // 8 张炸弹
+    const b8 = [];
+    for (let s = 0; s < 4; s++) { b8.push(mk(14, s)); b8.push(mk(14, s)); }
+    const t1 = getCardType(kb, lv), t2 = getCardType(b8, lv);
+    run("6) 四大天王压 8 张炸弹", true, couldBeat(t2, t1));
+    run("7) 8 张炸弹压不过四大天王", false, couldBeat(t1, t2));
+
+    // A2345 是最小顺子
+    const lowA = [mk(14, 0), mk(2, 1), mk(3, 2), mk(4, 3), mk(5, 0)];
+    const t3 = getCardType(lowA, lv);
+    run("8) A-2-3-4-5 识别为顺子且关键牌为 5", true, !!(t3 && t3.type === "STRAIGHT" && t3.power === 5));
+
+    // Q-K-A-2-3 不是顺子（不可绕圈）
+    const wrap = [mk(12, 0), mk(13, 1), mk(14, 2), mk(2, 3), mk(3, 0)];
+    run("9) Q-K-A-2-3 不是顺子", true, getCardType(wrap, lv) === null);
+
+    // 连对 334455
+    const tube = [mk(3, 0), mk(3, 1), mk(4, 2), mk(4, 3), mk(5, 0), mk(5, 1)];
+    const t4 = getCardType(tube, lv);
+    run("10) 334455 识别为连对", true, !!(t4 && t4.type === "TUBE" && t4.power === 5));
+
+    // 钢板 333444
+    const plate = [mk(3, 0), mk(3, 1), mk(3, 2), mk(4, 0), mk(4, 1), mk(4, 2)];
+    const t5 = getCardType(plate, lv);
+    run("11) 333444 识别为钢板", true, !!(t5 && t5.type === "PLATE" && t5.power === 4));
+
+    // 三带二
+    const fh = [mk(9, 0), mk(9, 1), mk(9, 2), mk(4, 0), mk(4, 1)];
+    const t6 = getCardType(fh, lv);
+    run("12) 999+44 识别为三带二", true, !!(t6 && t6.type === "FULL_HOUSE" && t6.power === 9));
+
+    // 级牌大于 A
+    const lv5 = 5;
+    const lvlCard = [mk(5, 0), mk(5, 2)];
+    const pairA = [mk(14, 0), mk(14, 1)];
+    const t7 = getCardType(lvlCard, lv5), t8 = getCardType(pairA, lv5);
+    run("13) 打5时 一对5 压 一对A", true, couldBeat(t8, t7));
+    run("14) 打5时 一对A 压不过 一对5", false, couldBeat(t7, t8));
+
+    // 逢人配补顺子：3,4,5,6 + ♥7(打7时) ... 用打7的级牌
+    const lv7 = 7;
+    const gap = [mk(3, 0), mk(4, 1), mk(5, 2), mk(6, 3), mk(7, 1)];  // ♥7 当配牌补 7
+    const t9 = getCardType(gap, lv7);
+    run("15) 3-4-5-6 + ♥7(配) 组成 34567 顺子", true, !!(t9 && t9.type === "STRAIGHT" && t9.power === 7));
+
+    // 逢人配不能替代王
+    const lv3 = 3;
+    const fake = [mk(3, 1), mk(16, -1)];
+    const t10 = getCardType(fake, lv3);
+    run("16) 逢人配不能与大王组成对子", true, getCardType(fake, lv3) === null || t10.type !== "PAIR");
+  }
+
+  /* --- 汇总 --- */
+  const passed = results.filter(function (r) { return r.pass; }).length;
+  const total = results.length;
+  console.log("========== 自测结果：" + passed + " / " + total + " 通过 ==========");
+  return { passed: passed, total: total, results: results };
+}
+
+/* ==================================================================
+ * 启动
+ * ================================================================== */
+function init() {
+  loadProfile();          // 读取本地等级积分存档
+  bindEvents();
+  bindLobbyEvents();
+  renderMyRankChip();
+  G.levels = [CONFIG.LEVEL_START, CONFIG.LEVEL_START];
+  G.bankerTeam = Math.random() < 0.5 ? 0 : 1;
+  G.roundNo = 0;
+  G.lastResult = null;
+  showStartScreen();      // 先进模式选择，选完才开局
+  // 规则自测：结果输出到控制台
+  try { selfTest(); } catch (e) { console.warn("selfTest 出错：", e); }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("DOMContentLoaded", init);
+  window.selfTest = selfTest;
+  window.GUANDAN = {
+    getCardType: getCardType, couldBeat: couldBeat, findBestPlay: findBestPlay,
+    genPlays: genPlays, CONFIG: CONFIG, G: G, NET: NET,
+    PROFILE: PROFILE, getRanking: getRanking, tierOf: tierOf,
+    buildStateFor: buildStateFor, applyState: applyState
+  };
+}
+</script>
+</body>
+</html>
